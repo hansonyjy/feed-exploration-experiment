@@ -28,7 +28,6 @@ main { padding-top: 8px; }
 
 /* Hero: mono eyebrow, huge bold title, muted subtitle, lede, key figures */
 .lead { padding: 40px 0 36px; }
-.lead-eyebrow { font-family: var(--mono); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 18px; }
 .lead h1 { font-family: var(--display); font-weight: 700; font-size: clamp(40px, 6.4vw, 76px); line-height: 1.02; letter-spacing: -0.035em; max-width: 19ch; margin: 0 0 14px; color: var(--ink); }
 .lead-sub { font-weight: 500; font-size: clamp(22px, 2.8vw, 34px); line-height: 1.15; letter-spacing: -0.02em; color: color-mix(in srgb, var(--ink) 55%, transparent); max-width: 30ch; margin: 0 0 26px; }
 .lead-context { font-size: 20px; line-height: 1.5; color: color-mix(in srgb, var(--ink) 72%, transparent); max-width: 52ch; margin: 0 0 16px; }
@@ -53,10 +52,11 @@ main { padding-top: 8px; }
 .story-label { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
 .story-n::after { content: " ·"; }
 .story-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-bottom: 24px; }
-@media (min-width: 900px) { .story-head { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); align-items: end; gap: 48px; } }
+@media (min-width: 900px) { .story-head { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); align-items: end; gap: 48px; } }
+.story-head > * { min-width: 0; }
 .story h2 { font-family: var(--display); font-weight: 700; font-size: clamp(26px, 3.2vw, 38px); line-height: 1.12; letter-spacing: -0.025em; margin: 0; max-width: 24ch; color: var(--ink); }
 .story-number { display: flex; flex-direction: column; gap: 8px; }
-.story-number-value { font-family: var(--display); font-weight: 700; font-size: clamp(40px, 4.4vw, 56px); line-height: 1; letter-spacing: -0.03em; color: var(--accent); white-space: nowrap; }
+.story-number-value { font-family: var(--display); font-weight: 700; font-size: clamp(36px, 3.6vw, 52px); line-height: 1.02; letter-spacing: -0.03em; color: var(--accent); overflow-wrap: anywhere; }
 .story-number-label { font-size: 15px; line-height: 1.35; color: var(--ink-2); max-width: 30ch; }
 .story-chart { margin: 8px 0 4px; }
 .chart-group { margin: 0; }
@@ -137,3 +137,55 @@ main { padding-top: 8px; }
 
 .built { scroll-margin-top: var(--nav-h, 56px); }
 .sim-host .overview h2 { font-family: var(--mono); font-size: 12.5px; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); max-width: none; }
+
+/* Hero (D63 follow-up): headline first, the core finding beside it, recommendation, then the strip. */
+.lead { padding-top: 32px; }
+.lead-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: center; }
+@media (min-width: 1000px) { .lead-grid { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); gap: 48px; } }
+.lead-grid > * { min-width: 0; }
+.lead-links { margin-bottom: 8px; }
+.lead-figure { margin: 0; padding: 22px 22px 18px; border: 1.5px solid var(--rule-strong); border-radius: 6px; background: var(--surface); }
+.split-compact .split-bar { height: 40px; }
+.split-compact .split-part span { font-size: 18px; }
+.split-compact .split-legend { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.split-compact .split-key strong { font-size: 14px; }
+@media (max-width: 719px) { .lead-figure { display: none; } }
+.figures { margin-top: 36px; }
+.lead-recs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 32px; margin: 28px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); }
+@media (min-width: 900px) { .lead-recs { grid-template-columns: 11em minmax(0, 1fr); } }
+.lead-recs-k { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink); margin: 3px 0 0; }
+.lead-recs ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; font-size: 18px; font-weight: 600; color: var(--ink); }
+.lead-recs li::marker { font-family: var(--mono); font-weight: 400; color: var(--ink-3); font-size: 14px; }
+.lead .strip { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--rule); }
+
+/* 05: recommendations and the four arms */
+.recs { list-style: none; margin: 0 0 32px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 900px) { .recs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; } }
+.recs li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding-top: 12px; border-top: 1.5px solid var(--ink); }
+.recs-n { font-family: var(--display); font-weight: 700; font-size: 28px; line-height: 1; color: var(--accent); }
+.recs li div { display: flex; flex-direction: column; gap: 6px; }
+.recs strong { font-size: 18px; line-height: 1.25; color: var(--ink); }
+.recs li div span { font-size: 14.5px; color: var(--ink-2); }
+.next-title { margin-top: 8px; }
+.arms { display: grid; max-width: 920px; }
+.arm { display: grid; grid-template-columns: 9em minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.arm-head { font-family: var(--mono); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); padding-top: 0; border-bottom: 1.5px solid var(--ink); }
+.arm-name { font-weight: 600; color: var(--ink); }
+.arm-targeted .arm-name, .arm-targeted .arm-value { color: var(--accent-ink); }
+.arm-share { display: grid; grid-template-columns: minmax(0, 1fr) 4.2em; gap: 10px; align-items: center; }
+.arm-bar { display: block; height: 14px; }
+.arm-fill { display: block; height: 100%; border-radius: 1px; }
+.arm-value { font-family: var(--mono); font-size: 14px; text-align: right; color: var(--ink); }
+.arm-pool { font-size: 14px; color: var(--ink-2); }
+.rules { font-size: 15px; color: var(--ink-2); max-width: 80ch; margin: 18px 0 16px; }
+.rules strong { color: var(--ink); }
+@media (max-width: 599px) {
+  .arm { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; }
+  .arm-pool { grid-column: 1 / -1; font-size: 13px; }
+  .arm-head span:last-child { display: none; }
+}
+@media (min-width: 1000px) {
+  .lead-grid h1 { font-size: clamp(44px, 4.5vw, 64px); max-width: none; }
+  .lead-figure { padding: 26px 26px 22px; }
+  .split-compact .split-bar { height: 48px; }
+}
