@@ -1,5 +1,5 @@
-import { loadPage, num, type PageData, type PageFile, type Row, type Source } from "../data";
-import { about, el, link } from "../ui";
+import { num, type PageData, type PageFile, type Row, type Source } from "../data";
+import { el, link } from "../ui";
 
 export interface Data {
   tables: Record<string, Row[]>;
@@ -24,7 +24,7 @@ export interface Page {
 
 const PREREG = "https://github.com/hansonyjy/feed-exploration-experiment/tree/prereg-v1";
 
-function merge(pages: PageData[]): Data {
+export function merge(pages: PageData[]): Data {
   const tables: Record<string, Row[]> = {};
   const sources: Source[] = [];
   for (const p of pages) {
@@ -39,7 +39,7 @@ function compact(n: number): string {
 }
 
 // Experiment header strip on every page: who and what was measured (headline_facts, from Comparison A).
-function strip(data: Data, agreement: string | null, note?: string): HTMLElement {
+export function strip(data: Data, agreement: string | null, note?: string): HTMLElement {
   const main = data.tables.headline_facts[0];
   const item = (k: string, v: string | Node) => el("div", { class: "strip-item" }, el("span", { class: "strip-k" }, k), el("span", { class: "strip-v" }, v));
   const badge = link(PREREG, "Pre-registered");
@@ -56,31 +56,4 @@ function strip(data: Data, agreement: string | null, note?: string): HTMLElement
     ...(agreement ? [el("span", { class: "agree" }, agreement)] : []),
     ...(note ? [el("span", { class: "strip-note" }, note)] : []),
   );
-}
-
-// Shell shared by every page: header strip, title (the answer), content, About drawer.
-let current = 0; // the latest navigation; an older load that finishes later must not draw
-
-export async function renderPage(page: Page, root: HTMLElement): Promise<void> {
-  const token = ++current;
-  root.replaceChildren();
-  const body = el("div", { class: "page-body", "aria-busy": "true" }, el("p", { class: "muted" }, "Loading data…"));
-  root.append(body);
-  try {
-    const files = [...new Set<PageFile>(["headline", ...page.data])];
-    const loaded = await Promise.all(files.map(loadPage));
-    const data = merge(loaded);
-    // The About drawer lists this page's own data; the strip's headline file is listed only on page 1.
-    data.sources = merge(loaded.filter((p) => page.data.includes(p.page as PageFile))).sources;
-    if (token !== current) return;
-    body.replaceChildren();
-    body.removeAttribute("aria-busy");
-    root.prepend(strip(data, page.agreement ? page.agreement(data) : null, page.stripNote), el("h1", {}, page.title));
-    page.render(body, data);
-    const notes = [...page.notes, ...(page.dataNotes ? page.dataNotes(data) : [])];
-    root.append(about([el("p", {}, el("strong", {}, "Question: "), page.question), ...notes], data.sources));
-  } catch (err) {
-    if (token !== current) return;
-    body.replaceChildren(el("p", { class: "error", role: "alert" }, `Could not load data: ${(err as Error).message}`));
-  }
 }
