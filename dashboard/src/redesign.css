@@ -189,3 +189,5 @@ main { padding-top: 8px; }
   .lead-figure { padding: 26px 26px 22px; }
   .split-compact .split-bar { height: 48px; }
 }
+
+@media (min-width: 900px) { .story-head-solo { grid-template-columns: minmax(0, 1fr); } }
