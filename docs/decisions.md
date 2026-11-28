@@ -2,6 +2,21 @@
 
 Each entry: date, decision, alternatives considered, reason. Newest first.
 
+## 2026-11-28 · D64 · Dashboard: answer and recommendation first, section 05, violet accent
+- Decided 2026-11-28 by the owner after all results were seen. Presentation only: no estimate, metric,
+  sample or test changes. Every number still comes from the dashboard JSON with --check coverage.
+- Hero: the headline comes first (no eyebrow line), with the section 02 split bar beside it on wide
+  screens, then the key figures, the memo's three recommendations and the experiment strip.
+- Section 05, What should we do next?: the three recommendations, the memo's four-arm test as a table, the
+  decision rules in one line and a link to the memo. The arms, the four-week length and the 2% limit are
+  the memo's design parameters, written into scripts/build_dashboard_data.py; sample sizes come from
+  exports/memo/power_next_experiment.csv.
+- Terms on the site: "good views" (defined once as effective views) and "dislikes" (hate). Guardrail
+  changes lead with the absolute change in pp.
+- Accent: electric violet #5b3df5 replaces D63's blue. It is further from harm red under protan, deutan
+  and tritan simulation (ΔE 116, 136, 112 vs 84, 108, 117), further from the indigo ink, and passes 4.5:1
+  contrast on white (6.0:1; the blue was 4.45:1).
+
 ## 2026-11-28 · D63 · Dashboard theme: editorial look, Archivo and one blue accent
 - Decided 2026-11-28 by the owner after all results were seen. Presentation only: no estimate, metric,
   sample or test changes; D62's structure, section pattern and one-accent rule stay.

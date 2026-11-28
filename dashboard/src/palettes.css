@@ -1,5 +1,5 @@
-/* Editorial palette (D63): warm paper, deep indigo ink, one blue accent for the finding, harm red
-   for guardrails getting worse. Blue vs red stays distinct under protan, deutan and tritan
+/* Editorial palette (D63, D64): near-white background, deep indigo ink, one electric violet accent for the finding, harm red
+   for guardrails getting worse. Violet vs red stays distinct under protan, deutan and tritan
    simulation; no dark mode. */
 
 :root {
@@ -13,9 +13,9 @@
   --context: #d8d6da;
   --context-ink: #9e9aab;
   --hatch: rgba(38, 32, 72, 0.12);
-  --accent: #0078d4;
-  --accent-ink: #0067b8;
-  --accent-weak: #e2edf7;
+  --accent: #5b3df5;
+  --accent-ink: #4b2fd9;
+  --accent-weak: #ece8fe;
   --bad: #d4382c;
   --bad-weak: #f8e2df;
   --row-hover: #f1f0ec;

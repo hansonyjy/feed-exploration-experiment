@@ -19,7 +19,7 @@ const GROUPS: { name: string; note?: string; metrics: Metric[] }[] = [
   {
     name: "Engagement",
     metrics: [
-      { key: "effective_view", label: "Effective view", primary: true },
+      { key: "effective_view", label: "Good views", primary: true },
       { key: "naive_completion", label: "Completed view" },
       { key: "watch_time_ms", label: "Watch time", seconds: true },
       { key: "like_", label: "Like" },
@@ -32,15 +32,15 @@ const GROUPS: { name: string; note?: string; metrics: Metric[] }[] = [
     name: "Discovery",
     metrics: [
       { key: "new_author_follow", label: "Follow a new creator" },
-      { key: "new_category_effective_view", label: "Effective view, new category" },
+      { key: "new_category_effective_view", label: "Good views in a new category" },
     ],
   },
   {
     name: "Guardrails",
     note: "lower is better",
     metrics: [
-      { key: "hate", label: "Hate (dislike button)", guardrail: true },
-      { key: "fast_skip", label: "Fast skip (under 3 s)", guardrail: true },
+      { key: "hate", label: "Dislikes", guardrail: true },
+      { key: "fast_skip", label: "Fast skips (under 3 s)", guardrail: true },
     ],
   },
 ];
@@ -210,7 +210,7 @@ export function howBuilt(f: Row): HTMLElement {
       el("li", {}, el("strong", {}, "User-clustered bootstrap."), " 2,000 resamples of users, cross-checked with a fixed-effects regression."),
       el("li", {}, el("strong", {}, "Pre-registered."), " Metrics, tests and parameters were fixed before any outcome was read."),
       el("li", {}, el("strong", {}, "Corrected segment tests."), " Benjamini-Hochberg, with Benjamini-Yekutieli as a stricter check."),
-      el("li", {}, el("strong", {}, "Duration-adjusted effective view."), " A view counts if it lasts at least as long as the median view of videos of similar length."),
+      el("li", {}, el("strong", {}, "Good views (duration-adjusted)."), " A view counts if it lasts at least as long as the median view of videos of similar length."),
     ),
   );
 }
@@ -245,7 +245,7 @@ export function waterfall(w: Row, width: number): Element {
     marginBottom: 32,
     style: { fontFamily: "var(--mono)", fontSize: "12px" },
     x: { domain: steps.map((s) => s.label), label: null, tickSize: 0, padding: 0.28 },
-    y: { domain: [0, 0.6], label: "Effective view rate", tickFormat: (d: number) => `${Math.round(d * 100)}%`, ticks: 6, grid: true },
+    y: { domain: [0, 0.6], label: "Good-view rate", tickFormat: (d: number) => `${Math.round(d * 100)}%`, ticks: 6, grid: true },
     marks: [
       Plot.ruleY([0], { stroke: "var(--rule-strong)" }),
       Plot.link(

@@ -44,6 +44,7 @@ PAGES: dict[str, dict[str, tuple[str, object, list[str]]]] = {
         "load_tables": ("docs/load_manifest.md", keep_all, ["table"]),
         "dbt_nodes": ("exports/build/dbt_nodes.csv", keep_all, ["resource_type", "name"]),
         "bytes_billed": ("exports/build/bytes_billed_by_month.csv", keep_all, ["month_pt"]),
+        "power_next": ("exports/memo/power_next_experiment.csv", keep_all, ["alpha"]),
     },
     "decomposition": {
         "comparison_c": ("exports/comparison_c_prod.csv", keep_all, ["metric", "variant", "term"]),
@@ -169,6 +170,20 @@ def c_main(src: dict, metric: str) -> dict[str, dict]:
     return {r["term"]: r for r in recs(src["comparison_c"]) if r["variant"] == "main" and r["metric"] == metric}
 
 
+# The next experiment proposed in docs/memo.md (design parameters, not results): four arms randomized by
+# user for about four weeks, dance excluded from the random pool in every arm. The control share is the
+# top observed share; the guardrail limit is the pre-registered 2% (D48). Sample sizes come from
+# scripts/power_next_experiment.py (exports/memo/power_next_experiment.csv).
+NEXT_WEEKS = 4
+GUARDRAIL_LIMIT = 0.02
+NEXT_ARMS = [  # arm, share (None = the top observed share), how pool videos are chosen, targeted
+    ("Control", None, "at random (current policy)", False),
+    ("Random 2%", 0.02, "at random", False),
+    ("Targeted 2%", 0.02, "matched to the user's interests", True),
+    ("Targeted 3%", 0.03, "matched to the user's interests", True),
+]
+
+
 def derive_headline(src: dict) -> dict:
     a = a_main(src)
     score = []
@@ -187,6 +202,7 @@ def derive_headline(src: dict) -> dict:
     nodes = recs(src["dbt_nodes"])
     models = [n for n in nodes if n["resource_type"] == "model"]
     billed = recs(src["bytes_billed"])
+    (pn,) = recs(src["power_next"])
     build = [[
         sum(loads[t]["bigquery_rows"] for t in ("log_random_treat", "log_standard_pre", "log_standard_treat")),
         loads["user_features"]["bigquery_rows"], loads["video_features_basic"]["bigquery_rows"],
@@ -211,6 +227,16 @@ def derive_headline(src: dict) -> dict:
                                       all(r[-1] is True for r in score), max(shares),
                                       max(shares) * ev["estimate"], max(shares) * ev["relative"]]]),
                            ["comparison_a", "budget"]),
+        "next_arms": (as_table(["arm", "share", "pool", "targeted"],
+                               [[arm, max(shares) if s is None else s, pool, tg] for arm, s, pool, tg in NEXT_ARMS]),
+                      ["budget"]),
+        "next_facts": (as_table(["weeks", "guardrail_limit", "slot_users_per_arm", "slot_delta", "feed_users_per_arm",
+                                 "feed_users_total", "feed_delta", "hate_mde_relative", "power", "alpha", "comparisons"],
+                                [[NEXT_WEEKS, GUARDRAIL_LIMIT, pn["slot_users_per_arm"], pn["slot_delta"],
+                                  pn["feed_users_per_arm"], pn["feed_users_total_four_arms"], pn["feed_delta"],
+                                  pn["hate_mde_at_feed_n"] / pn["hate_mean"], pn["power"], pn["alpha"],
+                                  pn["comparisons"]]]),
+                       ["power_next"]),
         "build_facts": (as_table(["raw_log_rows", "n_users_dataset", "n_videos", "bytes_billed_total",
                                   "bytes_snapshot_date", "n_models", "n_models_staging", "n_models_intermediate",
                                   "n_models_marts", "n_tests", "n_seeds"], build),
@@ -565,6 +591,12 @@ def content_checks(texts: dict[str, str]) -> list[str]:
     for r in records(texts["headline"], "load_tables"):
         if r["parquet_rows"] != r["bigquery_rows"]:
             errors.append(f"build: {r['table']} row counts differ between parquet and BigQuery")
+    arms = records(texts["headline"], "next_arms")
+    if [r["arm"] for r in arms] != [a[0] for a in NEXT_ARMS] or arms[0]["share"] != hf["top_share"]:
+        errors.append("headline: next-experiment arms differ from the memo design or the control share")
+    (nf,) = records(texts["headline"], "next_facts")
+    if nf["feed_users_total"] != 4 * nf["feed_users_per_arm"]:
+        errors.append("headline: next-experiment total users is not four arms")
     (bf,) = records(texts["headline"], "build_facts")
     if bf["n_models"] != bf["n_models_staging"] + bf["n_models_intermediate"] + bf["n_models_marts"]:
         errors.append("build: dbt models are not all in staging, intermediate or marts")

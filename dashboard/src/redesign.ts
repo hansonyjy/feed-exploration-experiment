@@ -14,12 +14,59 @@ export const SECTIONS = [
   { n: "02", id: "why", hash: "#/content-vs-targeting", title: "Why: targeting, not content", short: "Why" },
   { n: "03", id: "where", hash: "#/segments", title: "Where it hurts most", short: "Where" },
   { n: "04", id: "budget", hash: "#/budget", title: "How much exploration the feed can take", short: "Budget" },
+  { n: "05", id: "next", hash: "#/next", title: "What should we do next?", short: "Next" },
 ] as const;
 
 const one = (data: Data, table: string): Row => data.tables[table][0];
 
-// --- Hero: the answer, one line of context, four key figures (one carries the accent) ---
-function hero(data: Data): HTMLElement {
+const share3 = (x: number) => `${(x * 100).toFixed(3)}%`;
+const shareShort = (x: number) => `${+(x * 100).toFixed(3)}%`;
+
+// The memo's three recommendations (docs/memo.md), in the site's words (good views, dislikes).
+function recommendations(data: Data): { head: string; detail: string }[] {
+  const hf = one(data, "headline_facts");
+  const arms = data.tables.next_arms.filter((r) => r.targeted === true).map((r) => num(r, "share"));
+  const change = Math.abs(num(hf, "feed_effective_view_change"));
+  const range = `${+(Math.min(...arms) * 100).toFixed(1)}-${+(Math.max(...arms) * 100).toFixed(1)}%`;
+  return [
+    {
+      head: `Exploration up to ${share3(num(hf, "top_share"))} of the feed is safe to keep.`,
+      detail: `No guardrail was crossed at that share, the highest in the data. It lowers the feed's good-view rate by ${(change * 100).toFixed(2)} pp (${(Math.abs(num(hf, "feed_effective_view_relative")) * 100).toFixed(2)}% of its current rate), or ${(change * 1000).toFixed(1)} good views per 1,000 impressions. Its payoff is long-run and was not measured here.`,
+    },
+    { head: "Keep dance videos out of the random pool.", detail: "They are the only content where dislikes clearly pass their limit." },
+    { head: `Next, test ${range} targeted exploration.`, detail: "Most of the cost is who sees the video, not the video." },
+  ];
+}
+
+// The section 02 finding as one split bar; compact for the hero.
+function splitBar(data: Data, compact = false): HTMLElement {
+  const f = one(data, "decomposition_facts");
+  const total = num(f, "total_gap");
+  const content = num(f, "content_gap");
+  const targeting = num(f, "targeting_gap");
+  const share = Math.round(num(f, "targeting_share") * 100);
+  const w = (x: number) => `${(x / total) * 100}%`;
+  return el(
+    "div",
+    { class: `split${compact ? " split-compact" : ""}`, role: "img", "aria-label": `${per100(total)} fewer good views per 100: ${per100(content)} from the videos, ${per100(targeting)} from who they were shown to` },
+    el("p", { class: "duo-title" }, compact ? `Why a slot loses ${per100(total)} good views per 100` : `Why a random slot gets ${per100(total)} fewer good views per 100`),
+    el(
+      "div",
+      { class: "split-bar" },
+      el("div", { class: "split-part tone-context", style: `width:${w(content)}` }),
+      el("div", { class: "split-part tone-accent", style: `width:${w(targeting)}` }, el("span", {}, `${per100(targeting)} · ${share}%`)),
+    ),
+    el(
+      "div",
+      { class: "split-legend" },
+      el("div", { class: "split-key split-key-content" }, el("strong", {}, `${per100(content)} from the videos themselves`), ...(compact ? [] : [el("span", {}, "The random pool's videos are only a little worse.")])),
+      el("div", { class: "split-key split-key-targeting" }, el("strong", {}, `${per100(targeting)} from who they were shown to`), ...(compact ? [] : [el("span", {}, "The same videos do far better when the app picks the viewer.")])),
+    ),
+  );
+}
+
+// --- Hero: the answer first, the core finding beside it, key figures, the recommendation, then the strip ---
+function hero(data: Data, stripEl: HTMLElement): HTMLElement {
   const ev = data.tables.scorecard.find((r) => r.metric === "effective_view")!;
   const hf = one(data, "headline_facts");
   const w = one(data, "waterfall");
@@ -38,29 +85,44 @@ function hero(data: Data): HTMLElement {
   return el(
     "header",
     { class: "lead", id: "top" },
-    el("p", { class: "lead-eyebrow" }, "Decision analysis · KuaiRand public data · Short-video feed · 2022 logs"),
-    el("h1", {}, "Exploration's real cost is bad targeting, not bad videos"),
-    el("p", { class: "lead-sub" }, "How much of a feed can go to videos the app would not have picked?"),
     el(
-      "p",
-      { class: "lead-context" },
-      "In KuaiRand, a public log of a short-video app, some feed requests showed a random video instead of a recommended one. Each random slot is a measured exploration slot.",
-    ),
-    el(
-      "p",
-      { class: "lead-links" },
-      pill(repoLink("docs/memo.pdf", "Decision memo →"), true),
-      pill(el("a", { href: `${import.meta.env.BASE_URL}dbt/` }, "Data models")),
-      pill(repoLink("docs/findings.md", "Findings")),
+      "div",
+      { class: "lead-grid" },
+      el(
+        "div",
+        { class: "lead-text" },
+        el("h1", {}, "Exploration's real cost is bad targeting, not bad videos"),
+        el("p", { class: "lead-sub" }, "How much of a feed can go to videos the app would not have picked?"),
+        el(
+          "p",
+          { class: "lead-context" },
+          "In KuaiRand, a public log of a short-video app, some feed requests showed a random video instead of a recommended one. Each random slot is a measured exploration slot.",
+        ),
+        el(
+          "p",
+          { class: "lead-links" },
+          pill(repoLink("docs/memo.pdf", "Decision memo →"), true),
+          pill(el("a", { href: `${import.meta.env.BASE_URL}dbt/` }, "Data models")),
+          pill(repoLink("docs/findings.md", "Findings")),
+        ),
+      ),
+      el("figure", { class: "lead-figure" }, splitBar(data, true)),
     ),
     el(
       "div",
       { class: "figures" },
       fig("Per slot", per100(-num(ev, "estimate")), "fewer good views per 100 random slots than per 100 recommended ones"),
-      fig("Whole feed", `${(Math.abs(num(hf, "feed_effective_view_relative")) * 100).toFixed(2)}%`, `of all good views in the feed lost at a ${(num(hf, "top_share") * 100).toFixed(3)}% exploration share`),
+      fig("Whole feed", `${(Math.abs(num(hf, "feed_effective_view_relative")) * 100).toFixed(2)}%`, `of all good views in the feed lost at a ${share3(num(hf, "top_share"))} exploration share`),
       fig("Why", `${Math.round(num(w, "targeting_share") * 100)}%`, "of that loss is targeting: who sees the video, not the video itself", true),
       fig("Guardrails", "Hold", "both guardrails at that share, except for dance videos"),
     ),
+    el(
+      "div",
+      { class: "lead-recs" },
+      el("p", { class: "lead-recs-k" }, "Recommendation"),
+      el("ol", {}, ...recommendations(data).map((r) => el("li", {}, r.head))),
+    ),
+    stripEl,
   );
 }
 
@@ -202,7 +264,8 @@ function costChart(data: Data): HTMLElement {
       { class: `chip${harm ? " chip-bad" : ""}` },
       el("span", { class: "chip-arrow", "aria-hidden": "true" }, up ? "▲" : "▼"),
       el("span", { class: "chip-label" }, c.label),
-      el("span", { class: "chip-value" }, pct(rel)),
+      // Guardrails lead with the absolute change, then the relative one (number rule, D61).
+      el("span", { class: "chip-value" }, c.guardrail ? `${pp(num(r, "estimate"), sig(num(r, "estimate") * 100))} (${pct(rel)})` : pct(rel)),
     );
   };
   return el(
@@ -229,7 +292,7 @@ function costSection(data: Data): HTMLElement {
     data: scorecard(data),
     about: about(
       [
-        "Effective view: watch time at least as long as the median view of videos of similar length.",
+        "Good view: watch time at least as long as the median view of videos of similar length.",
         "Comparison: random vs recommended items in the same feed request, each user weighted equally. Intervals come from resampling users (2,000 times), cross-checked with a regression.",
       ],
       data.sources.filter((s) => s.path.includes("comparison_a") || s.path.includes("missing_duration")),
@@ -240,28 +303,8 @@ function costSection(data: Data): HTMLElement {
 // --- 02: the gap split into two parts; the targeting part is the one accent ---
 function whySection(data: Data): HTMLElement {
   const f = one(data, "decomposition_facts");
-  const total = num(f, "total_gap");
-  const content = num(f, "content_gap");
-  const targeting = num(f, "targeting_gap");
   const share = Math.round(num(f, "targeting_share") * 100);
-  const w = (x: number) => `${(x / total) * 100}%`;
-  const split = el(
-    "div",
-    { class: "split", role: "img", "aria-label": `${per100(total)} fewer good views per 100: ${per100(content)} from the videos, ${per100(targeting)} from who they were shown to` },
-    el("p", { class: "duo-title" }, `Why a random slot gets ${per100(total)} fewer good views per 100`),
-    el(
-      "div",
-      { class: "split-bar" },
-      el("div", { class: "split-part tone-context", style: `width:${w(content)}` }),
-      el("div", { class: "split-part tone-accent", style: `width:${w(targeting)}` }, el("span", {}, `${per100(targeting)} · ${share}%`)),
-    ),
-    el(
-      "div",
-      { class: "split-legend" },
-      el("div", { class: "split-key split-key-content" }, el("strong", {}, `${per100(content)} from the videos themselves`), el("span", {}, "The random pool's videos are only a little worse.")),
-      el("div", { class: "split-key split-key-targeting" }, el("strong", {}, `${per100(targeting)} from who they were shown to`), el("span", {}, "The same videos do far better when the app picks the viewer.")),
-    ),
-  );
+  const split = splitBar(data);
   const fold = el("div", {}, decompositionTable(data), bridgeTable(data));
   return section({
     n: "02",
@@ -286,7 +329,7 @@ function whySection(data: Data): HTMLElement {
 
 // --- 03: segment bars on one scale; the most extreme segment carries the accent (red if harm) ---
 const SEG_METRICS: { key: string; label: string; unit: string; loss: boolean }[] = [
-  { key: "effective_view", label: "Good views (effective views)", unit: "fewer good views per 100 random slots", loss: true },
+  { key: "effective_view", label: "Good views", unit: "fewer good views per 100 random slots", loss: true },
   { key: "new_category_effective_view", label: "Good views in a new category", unit: "fewer good views in a new category per 100 random slots", loss: true },
   { key: "fast_skip", label: "Skips in under 3 s", unit: "more fast skips per 100 random slots", loss: false },
   { key: "hate", label: "Dislikes", unit: "more dislikes per 100 random slots", loss: false },
@@ -402,7 +445,7 @@ function budgetSection(data: Data): HTMLElement {
     numberLabel: "segments stay within both guardrails up to a 1.388% exploration share",
     chart: host,
     howToRead:
-      "Each dot is how much a segment's dislike rate rises at a 1.388% exploration share. The blue line is the limit set before the analysis (2% worse). Red dots cross it. Use the controls to try other shares, segments and limits.",
+      "Each dot is how much a segment's dislike rate rises at a 1.388% exploration share. The violet line is the limit set before the analysis (2% worse). Red dots cross it. Use the controls to try other shares, segments and limits.",
     data: table(["Segment", "Dislikes at 1.388%", "95% interval", "Fast skips at 1.388%", "95% interval"], rows),
     about: about(
       [
@@ -410,6 +453,82 @@ function budgetSection(data: Data): HTMLElement {
         "Guardrail changes are for the whole feed. User segments use their own recommended rate as the base; content segments use the whole feed's rate.",
       ],
       data.sources.filter((s) => s.path.includes("budget")),
+    ),
+  });
+}
+
+// --- 05: what to do next; the targeted arms (the recommendation) carry the accent ---
+function nextSection(data: Data): HTMLElement {
+  const nf = one(data, "next_facts");
+  const hf = one(data, "headline_facts");
+  const arms = data.tables.next_arms;
+  const top = Math.max(...arms.map((r) => num(r, "share")));
+  const targeted = arms.filter((r) => r.targeted === true).map((r) => num(r, "share"));
+  const range = `${+(Math.min(...targeted) * 100).toFixed(1)}-${+(Math.max(...targeted) * 100).toFixed(1)}%`;
+  const limit = `${+(num(nf, "guardrail_limit") * 100).toFixed(1)}%`;
+  const recs = el(
+    "ol",
+    { class: "recs" },
+    ...recommendations(data).map((r, i) => el("li", {}, el("span", { class: "recs-n" }, String(i + 1)), el("div", {}, el("strong", {}, r.head), el("span", {}, r.detail)))),
+  );
+  const armRows = el(
+    "div",
+    { class: "arms", role: "table", "aria-label": "The four arms of the next experiment" },
+    el("div", { class: "arm arm-head", role: "row" }, el("span", { role: "columnheader" }, "Arm"), el("span", { role: "columnheader" }, "Exploration share"), el("span", { role: "columnheader" }, "Pool videos chosen")),
+    ...arms.map((r) =>
+      el(
+        "div",
+        { class: `arm${r.targeted === true ? " arm-targeted" : ""}`, role: "row" },
+        el("span", { class: "arm-name", role: "cell" }, String(r.arm)),
+        el(
+          "span",
+          { class: "arm-share", role: "cell" },
+          el("span", { class: "arm-bar" }, el("span", { class: `arm-fill ${r.targeted === true ? "tone-accent" : "tone-context"}`, style: `width:${(num(r, "share") / top) * 100}%` })),
+          el("span", { class: "arm-value" }, shareShort(num(r, "share"))),
+        ),
+        el("span", { class: "arm-pool", role: "cell" }, String(r.pool)),
+      ),
+    ),
+  );
+  const rules = el(
+    "p",
+    { class: "rules" },
+    el("strong", {}, "Decision rules, set before launch: "),
+    `an arm fails a guardrail if dislikes or fast skips rise clearly past the ${limit} limit. Ship targeted ${shareShort(Math.max(...targeted))} if it passes both guardrails and loses no more good views than random ${shareShort(Math.min(...targeted))}; ship targeted ${shareShort(Math.min(...targeted))} if only that arm passes; otherwise keep ${share3(num(hf, "top_share"))} random without dance.`,
+  );
+  const memo = repoLink("docs/memo.pdf", "Read the decision memo →");
+  memo.className = "pill pill-blue";
+  const pct0 = (x: number) => `${Math.round(x * 100)}%`;
+  return section({
+    n: "05",
+    id: "next",
+    question: "What should we do next?",
+    finding: "Keep today's exploration, drop dance, and test targeted exploration next",
+    number: range,
+    numberLabel: `targeted exploration to test next, in a ${arms.length}-arm test randomized by user for about ${num(nf, "weeks")} weeks`,
+    chart: el(
+      "div",
+      { class: "story-chart" },
+      recs,
+      el("p", { class: "duo-title next-title" }, `The next experiment: ${arms.length} arms, about ${num(nf, "weeks")} weeks, dance excluded in every arm`),
+      armRows,
+      rules,
+      el("p", { class: "lead-links" }, memo),
+    ),
+    howToRead: `Random vs targeted at ${shareShort(Math.min(...targeted))} measures what targeting saves; targeted ${shareShort(Math.min(...targeted))} vs ${shareShort(Math.max(...targeted))} measures how far the share can go. Bars show each arm's exploration share.`,
+    data: table(
+      ["Sample size", "Users per arm", "Detects"],
+      [
+        ["Slot level: what targeting saves", num(nf, "slot_users_per_arm").toLocaleString("en-US"), `${+(num(nf, "slot_delta") * 100).toFixed(1)} pp in a slot's good-view rate`],
+        ["Feed level: how far the share can go", num(nf, "feed_users_per_arm").toLocaleString("en-US"), `${+(num(nf, "feed_delta") * 100).toFixed(1)} pp in a user's good-view rate; dislike changes of about ${pct0(num(nf, "hate_mde_relative"))}`],
+      ],
+    ),
+    about: about(
+      [
+        `Both sample sizes: ${pct0(num(nf, "power"))} power, alpha ${num(nf, "alpha")} over ${num(nf, "comparisons")} comparisons, from user-level variance in this data. At the feed-level size the dislike rule screens for clear harm rather than proving there is none.`,
+        "An arm goes on watch, not shipped, with the test extended, if the point estimate passes the limit but the interval crosses it. Long-run metrics decide whether to go further.",
+      ],
+      data.sources.filter((s) => s.path.includes("power_next")),
     ),
   });
 }
@@ -448,12 +567,12 @@ export async function renderStory(root: HTMLElement, navHost: HTMLElement): Prom
   const files: PageFile[] = ["headline", "decomposition", "segments", "budget"];
   const data = merge(await Promise.all(files.map(loadPage)));
   root.replaceChildren(
-    strip(data, one(data, "headline_facts").all_methods_agree === true ? `Bootstrap and regression agree on all ${num(one(data, "headline_facts"), "n_metrics")} metrics` : null),
-    hero(data),
+    hero(data, strip(data, one(data, "headline_facts").all_methods_agree === true ? `Bootstrap and regression agree on all ${num(one(data, "headline_facts"), "n_metrics")} metrics` : null)),
     costSection(data),
     whySection(data),
     whereSection(data),
     budgetSection(data),
+    nextSection(data),
     howBuilt(one(data, "build_facts")),
   );
   // Charts size themselves after layout and fonts; scroll once they have settled.
