@@ -1,21 +1,22 @@
-/* Harbor, the one palette (D62): background, surface, ink, muted text, context marks (grey), one accent for the finding,
-   harm red for guardrails getting worse. Accent vs harm stays distinct under protan, deutan and
-   tritan simulation (scripts in the PR description); no dark mode. */
+/* Editorial palette (D63): warm paper, deep indigo ink, one blue accent for the finding, harm red
+   for guardrails getting worse. Blue vs red stays distinct under protan, deutan and tritan
+   simulation; no dark mode. */
 
 :root {
-  --bg: #f6f5f1;
-  --surface: #fdfcf9;
-  --ink: #10233b;
-  --ink-2: #4b5a6b;
-  --ink-3: #6f7b88;
-  --rule: #e2e1db;
-  --rule-strong: #c9cbc6;
-  --context: #c2c8ce;
-  --context-ink: #8e98a3;
-  --accent: #005f73;
-  --accent-ink: #005f73;
-  --accent-weak: #e1eef0;
-  --bad: #d1452b;
-  --bad-weak: #f8e4df;
-  --row-hover: #eeede7;
+  --bg: #f5f3ec;
+  --surface: #fbfaf6;
+  --ink: #262048;
+  --ink-2: #5d5973;
+  --ink-3: #6f6b80;
+  --rule: #e0ded9;
+  --rule-strong: #cfccd0;
+  --context: #d8d6da;
+  --context-ink: #9e9aab;
+  --hatch: rgba(38, 32, 72, 0.12);
+  --accent: #0078d4;
+  --accent-ink: #0067b8;
+  --accent-weak: #e2edf7;
+  --bad: #d4382c;
+  --bad-weak: #f8e2df;
+  --row-hover: #ecebe4;
 }

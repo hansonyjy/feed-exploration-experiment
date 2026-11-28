@@ -63,7 +63,7 @@ export interface KeyNumber {
   label: string;
 }
 
-// Numbers (with their units) in Plex Mono, connecting words ("of", "vs") in Plex Sans.
+// Numbers (with their units) in Plex Mono, connecting words ("of", "vs") in Archivo.
 const CONNECTORS = new Set(["of", "vs", "to", "and"]);
 function readoutValue(value: string): HTMLElement {
   const out = el("span", { class: "readout-value" });

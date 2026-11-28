@@ -1,9 +1,9 @@
 /* Experiment readout: dense, precise, quiet. One accent; red only for a guardrail getting worse. */
 /* Palette tokens live in palettes.css (one light palette; no dark mode, D62). */
 :root {
-  --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
   color-scheme: light;
 }
 
@@ -13,7 +13,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 15px/1.5 var(--sans);
+  font: 16px/1.55 var(--sans);
   font-variant-numeric: tabular-nums;
   overflow-x: hidden;
 }
