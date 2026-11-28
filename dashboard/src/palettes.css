@@ -3,8 +3,8 @@
    simulation; no dark mode. */
 
 :root {
-  --bg: #f5f3ec;
-  --surface: #fbfaf6;
+  --bg: #fdfdfb;
+  --surface: #ffffff;
   --ink: #262048;
   --ink-2: #5d5973;
   --ink-3: #6f6b80;
@@ -18,5 +18,5 @@
   --accent-weak: #e2edf7;
   --bad: #d4382c;
   --bad-weak: #f8e2df;
-  --row-hover: #ecebe4;
+  --row-hover: #f1f0ec;
 }
