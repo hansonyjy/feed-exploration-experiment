@@ -8,7 +8,7 @@ How much of a short-video feed should go to exploration, and what does it cost? 
 
 **[Live dashboard](https://hansonyjy.github.io/feed-exploration-experiment/)** · **[Decision memo (PDF)](docs/memo.pdf)** · [Data models (dbt docs)](https://hansonyjy.github.io/feed-exploration-experiment/dbt/) · [Findings](docs/findings.md) · [Pre-registered plan](docs/analysis_plan.md)
 
-[![Dashboard page 1: the effective-view waterfall and the decision](docs/img/dashboard-page1.png)](https://hansonyjy.github.io/feed-exploration-experiment/)
+[![Dashboard hero: the headline, the content vs targeting split, key figures and the recommendation](docs/img/dashboard-page1.png)](https://hansonyjy.github.io/feed-exploration-experiment/)
 
 ## The answer
 
