@@ -10,10 +10,10 @@ import { merge, strip, type Data } from "./pages/page";
 import { about, el, repoLink } from "./ui";
 
 export const SECTIONS = [
-  { n: "01", id: "cost", hash: "#/cost", title: "What a random slot costs" },
-  { n: "02", id: "why", hash: "#/content-vs-targeting", title: "Why: targeting, not content" },
-  { n: "03", id: "where", hash: "#/segments", title: "Where it hurts most" },
-  { n: "04", id: "budget", hash: "#/budget", title: "How much exploration the feed can take" },
+  { n: "01", id: "cost", hash: "#/cost", title: "What a random slot costs", short: "Cost" },
+  { n: "02", id: "why", hash: "#/content-vs-targeting", title: "Why: targeting, not content", short: "Why" },
+  { n: "03", id: "where", hash: "#/segments", title: "Where it hurts most", short: "Where" },
+  { n: "04", id: "budget", hash: "#/budget", title: "How much exploration the feed can take", short: "Budget" },
 ] as const;
 
 const one = (data: Data, table: string): Row => data.tables[table][0];
@@ -23,12 +23,24 @@ function hero(data: Data): HTMLElement {
   const ev = data.tables.scorecard.find((r) => r.metric === "effective_view")!;
   const hf = one(data, "headline_facts");
   const w = one(data, "waterfall");
-  const fig = (value: string, label: string, accent = false) =>
-    el("div", { class: `figure${accent ? " figure-accent" : ""}` }, el("span", { class: "figure-value" }, value), el("span", { class: "figure-label" }, label));
+  const fig = (k: string, value: string, label: string, accent = false) =>
+    el(
+      "div",
+      { class: `figure${accent ? " figure-accent" : ""}` },
+      el("span", { class: "figure-k" }, k),
+      el("span", { class: "figure-value" }, value),
+      el("span", { class: "figure-label" }, label),
+    );
+  const pill = (a: HTMLAnchorElement, blue = false) => {
+    a.className = blue ? "pill pill-blue" : "pill";
+    return a;
+  };
   return el(
     "header",
     { class: "lead", id: "top" },
+    el("p", { class: "lead-eyebrow" }, "Decision analysis · KuaiRand public data · Short-video feed · 2022 logs"),
     el("h1", {}, "Exploration's real cost is bad targeting, not bad videos"),
+    el("p", { class: "lead-sub" }, "How much of a feed can go to videos the app would not have picked?"),
     el(
       "p",
       { class: "lead-context" },
@@ -37,19 +49,17 @@ function hero(data: Data): HTMLElement {
     el(
       "p",
       { class: "lead-links" },
-      repoLink("docs/memo.pdf", "Decision memo (PDF)"),
-      " · ",
-      el("a", { href: `${import.meta.env.BASE_URL}dbt/` }, "Data models"),
-      " · ",
-      repoLink("docs/findings.md", "Findings"),
+      pill(repoLink("docs/memo.pdf", "Decision memo →"), true),
+      pill(el("a", { href: `${import.meta.env.BASE_URL}dbt/` }, "Data models")),
+      pill(repoLink("docs/findings.md", "Findings")),
     ),
     el(
       "div",
       { class: "figures" },
-      fig(per100(-num(ev, "estimate")), "fewer good views per 100 random slots than per 100 recommended ones"),
-      fig(`${(Math.abs(num(hf, "feed_effective_view_relative")) * 100).toFixed(2)}%`, `of all good views in the feed lost at a ${(num(hf, "top_share") * 100).toFixed(3)}% exploration share`),
-      fig(`${Math.round(num(w, "targeting_share") * 100)}%`, "of that loss is targeting: who sees the video, not the video itself", true),
-      fig("Hold", "both guardrails at that share, except for dance videos"),
+      fig("Per slot", per100(-num(ev, "estimate")), "fewer good views per 100 random slots than per 100 recommended ones"),
+      fig("Whole feed", `${(Math.abs(num(hf, "feed_effective_view_relative")) * 100).toFixed(2)}%`, `of all good views in the feed lost at a ${(num(hf, "top_share") * 100).toFixed(3)}% exploration share`),
+      fig("Why", `${Math.round(num(w, "targeting_share") * 100)}%`, "of that loss is targeting: who sees the video, not the video itself", true),
+      fig("Guardrails", "Hold", "both guardrails at that share, except for dance videos"),
     ),
   );
 }
@@ -392,7 +402,7 @@ function budgetSection(data: Data): HTMLElement {
     numberLabel: "segments stay within both guardrails up to a 1.388% exploration share",
     chart: host,
     howToRead:
-      "Each dot is how much a segment's dislike rate rises at a 1.388% exploration share. The teal line is the limit set before the analysis (2% worse). Red dots cross it. Use the controls to try other shares, segments and limits.",
+      "Each dot is how much a segment's dislike rate rises at a 1.388% exploration share. The blue line is the limit set before the analysis (2% worse). Red dots cross it. Use the controls to try other shares, segments and limits.",
     data: table(["Segment", "Dislikes at 1.388%", "95% interval", "Fast skips at 1.388%", "95% interval"], rows),
     about: about(
       [
@@ -405,15 +415,17 @@ function budgetSection(data: Data): HTMLElement {
 }
 
 function nav(): HTMLElement {
+  const memo = repoLink("docs/memo.pdf", "Memo →");
+  memo.className = "pill pill-blue";
   return el(
     "nav",
     { class: "section-nav", "aria-label": "Sections" },
-    el("a", { href: "#/", class: "section-nav-home" }, "Feed exploration budget"),
-    el("ol", {}, ...SECTIONS.map((s) => el("li", {}, el("a", { href: s.hash }, el("span", { class: "nav-n" }, s.n), el("span", { class: "nav-t" }, s.title))))),
+    el("a", { href: "#/", class: "pill" }, "Feed exploration"),
+    el("ol", {}, ...SECTIONS.map((s) => el("li", {}, el("a", { href: s.hash, title: s.title }, el("span", { class: "nav-n" }, s.n), el("span", { class: "nav-t" }, s.short))))),
+    memo,
   );
 }
 
-// Old tab hashes and new section hashes both scroll to their section.
 // The sticky nav wraps on narrow screens; sections scroll to just below it.
 function setNavHeight(): void {
   const nav = document.getElementById("nav-host");
