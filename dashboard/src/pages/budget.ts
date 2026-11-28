@@ -326,7 +326,7 @@ export const budget: Page = {
         stat(per1000(c.newAuthorFollow), "follows of a new creator"),
         stat(per1000(c.newCategoryEffectiveView), "good views in a new category"),
       );
-      chartNote.textContent = `Blue line: the ${what ? "what-if " : ""}limit, ${(state.limit * 100).toFixed(1)}% worse. Filled red: past it even at the low end of its 95% interval. Red outline: past it at the estimate, but the interval is too wide to be sure. Grey: within the limit. The selected segment is shaded.`;
+      chartNote.textContent = `Violet line: the ${what ? "what-if " : ""}limit, ${(state.limit * 100).toFixed(1)}% worse. Filled red: past it even at the low end of its 95% interval. Red outline: past it at the estimate, but the interval is too wide to be sure. Grey: within the limit. The selected segment is shaded.`;
       drawChart();
     };
 

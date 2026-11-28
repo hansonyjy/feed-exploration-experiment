@@ -445,7 +445,7 @@ function budgetSection(data: Data): HTMLElement {
     numberLabel: "segments stay within both guardrails up to a 1.388% exploration share",
     chart: host,
     howToRead:
-      "Each dot is how much a segment's dislike rate rises at a 1.388% exploration share. The blue line is the limit set before the analysis (2% worse). Red dots cross it. Use the controls to try other shares, segments and limits.",
+      "Each dot is how much a segment's dislike rate rises at a 1.388% exploration share. The violet line is the limit set before the analysis (2% worse). Red dots cross it. Use the controls to try other shares, segments and limits.",
     data: table(["Segment", "Dislikes at 1.388%", "95% interval", "Fast skips at 1.388%", "95% interval"], rows),
     about: about(
       [
