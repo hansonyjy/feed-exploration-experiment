@@ -108,7 +108,7 @@ function points(rows: Row[], labels: Labels, limit: number): Point[] {
       const c = guardrailChange(r, "hate", SHARE_MAX);
       const mixed = labels.mixed(r);
       const label = labels.label(r);
-      const tip = `${label}${mixed ? `\nCategories: ${labels.members(r)}` : ""}\nHate at 1.388%: ${pctFine(c.relative)} (${pctFine(c.relativeLow)} to ${pctFine(c.relativeHigh)})`;
+      const tip = `${label}${mixed ? `\nCategories: ${labels.members(r)}` : ""}\nDislikes at 1.388%: ${pctFine(c.relative)} (${pctFine(c.relativeLow)} to ${pctFine(c.relativeHigh)})`;
       return { key: key(r), label, value: c.relative, low: c.relativeLow, high: c.relativeHigh, status: status(r, limit), mixed, tip };
     })
     .sort((a, b) => b.value - a.value);
@@ -253,7 +253,7 @@ export const budget: Page = {
         el(
           "p",
           {},
-          `${num(facts, "n_no_guardrail_crossed")} of ${num(facts, "n_segments")} segments cross no guardrail up to 1.388%. Dance videos cross the hate limit even at the lowest share in the data. Pick a segment and a share to see what exploration costs and how close each guardrail gets to its limit.`,
+          `${num(facts, "n_no_guardrail_crossed")} of ${num(facts, "n_segments")} segments cross no guardrail up to 1.388%. Dance videos cross the dislike limit even at the lowest share in the data. Pick a segment and a share to see what exploration costs and how close each guardrail gets to its limit.`,
         ),
       ),
       el("section", { class: "sim", "aria-label": "Budget simulator" }, controls, outputs),
@@ -306,7 +306,7 @@ export const budget: Page = {
       const st = status(row, state.limit);
       badge.className = `status status-${st}`;
       const b = binding(row, state.limit);
-      const gName = b.guardrail === "fast_skip" ? "Fast skip" : "Hate";
+      const gName = b.guardrail === "fast_skip" ? "Fast skips" : "Dislikes";
       const lim = `${(state.limit * 100).toFixed(1)}% limit`;
       const where = b.belowRange ? "already at 0.658%, the lowest share in the data" : `at a share of ${fmtShare(b.share ?? SHARE_MAX)}`;
       const line =
@@ -317,14 +317,14 @@ export const budget: Page = {
             : `${gName} crosses the ${lim} ${where}, but its interval is too wide to be sure.`;
       badge.replaceChildren(el("span", { class: "status-badge" }, BADGE[st]), el("span", { class: "status-detail" }, line));
       tbody.replaceChildren(
-        guardrailRow("Hate (dislike button)", guardrailChange(row, "hate", state.share), state.limit),
-        guardrailRow("Fast skip (under 3 s)", guardrailChange(row, "fast_skip", state.share), state.limit),
+        guardrailRow("Dislikes", guardrailChange(row, "hate", state.share), state.limit),
+        guardrailRow("Fast skips (under 3 s)", guardrailChange(row, "fast_skip", state.share), state.limit),
       );
       const c = costsPer1000(estimates.get(state.seg)!, state.share);
       costs.replaceChildren(
-        stat(per1000(c.effectiveView), "effective views"),
+        stat(per1000(c.effectiveView), "good views"),
         stat(per1000(c.newAuthorFollow), "follows of a new creator"),
-        stat(per1000(c.newCategoryEffectiveView), "effective views in a new category"),
+        stat(per1000(c.newCategoryEffectiveView), "good views in a new category"),
       );
       chartNote.textContent = `Blue line: the ${what ? "what-if " : ""}limit, ${(state.limit * 100).toFixed(1)}% worse. Filled red: past it even at the low end of its 95% interval. Red outline: past it at the estimate, but the interval is too wide to be sure. Grey: within the limit. The selected segment is shaded.`;
       drawChart();

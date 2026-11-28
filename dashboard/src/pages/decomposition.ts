@@ -19,7 +19,7 @@ const GROUPS: { name: string; note?: string; metrics: Metric[] }[] = [
   {
     name: "Engagement",
     metrics: [
-      { key: "effective_view", label: "Effective view", primary: true },
+      { key: "effective_view", label: "Good views", primary: true },
       { key: "naive_completion", label: "Completed view" },
       { key: "watch_time_ms", label: "Watch time", seconds: true },
       { key: "like_", label: "Like" },
@@ -32,15 +32,15 @@ const GROUPS: { name: string; note?: string; metrics: Metric[] }[] = [
     name: "Discovery",
     metrics: [
       { key: "new_author_follow", label: "Follow a new creator" },
-      { key: "new_category_effective_view", label: "Effective view, new category" },
+      { key: "new_category_effective_view", label: "Good views in a new category" },
     ],
   },
   {
     name: "Guardrails",
     note: "higher is worse",
     metrics: [
-      { key: "hate", label: "Hate (dislike button)", guardrail: true },
-      { key: "fast_skip", label: "Fast skip (under 3 s)", guardrail: true },
+      { key: "hate", label: "Dislikes", guardrail: true },
+      { key: "fast_skip", label: "Fast skips (under 3 s)", guardrail: true },
     ],
   },
 ];
@@ -195,7 +195,7 @@ export function hateLine(data: Data): HTMLElement {
   return el(
     "section",
     { class: "hate-line", "aria-labelledby": "hate-title" },
-    el("h2", { id: "hate-title" }, "Hate"),
+    el("h2", { id: "hate-title" }, "Dislikes"),
     el(
       "p",
       {},
@@ -212,7 +212,7 @@ export function bridgeTable(data: Data): HTMLElement {
   return el(
     "div",
     { class: "bridge" },
-    el("p", {}, el("strong", {}, "From the same-video comparison to the targeting gap (effective view)."), " The same-video gap and the targeting part differ in who is counted and how they are weighted:"),
+    el("p", {}, el("strong", {}, "From the same-video comparison to the targeting gap (good views)."), " The same-video gap and the targeting part differ in who is counted and how they are weighted:"),
     el(
       "div",
       { class: "table-wrap" },
