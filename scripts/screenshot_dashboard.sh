@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Regenerate docs/img/dashboard-page1.png for the README: build the dashboard, serve the built site
-# locally, and capture page 1 (header strip, waterfall and decision) with headless Chrome, light mode.
+# locally, and capture the hero (headline, content vs targeting split, key figures, recommendation) with
+# headless Chrome.
 # Usage: scripts/screenshot_dashboard.sh   (needs Node, the dashboard's npm packages and Google Chrome)
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,6 +17,6 @@ for _ in $(seq 1 30); do curl -sf "http://localhost:${port}/feed-exploration-exp
 mkdir -p "${repo_root}/docs/img"
 "${chrome}" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1.5 \
   --virtual-time-budget=8000 --blink-settings=preferredColorScheme=1 --user-data-dir="${work}/profile" \
-  --window-size=1280,712 --screenshot="${repo_root}/docs/img/dashboard-page1.png" \
+  --window-size=1280,912 --screenshot="${repo_root}/docs/img/dashboard-page1.png" \
   "http://localhost:${port}/feed-exploration-experiment/#/" 2>/dev/null
 echo "wrote docs/img/dashboard-page1.png ($(du -h "${repo_root}/docs/img/dashboard-page1.png" | cut -f1))"
