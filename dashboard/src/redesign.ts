@@ -132,8 +132,9 @@ interface SectionParts {
   id: string;
   question: string;
   finding: string;
-  number: string;
-  numberLabel: string;
+  // Optional: a section whose chart already states its number leaves this out.
+  number?: string;
+  numberLabel?: string;
   chart: HTMLElement;
   howToRead: string;
   data: HTMLElement;
@@ -148,9 +149,9 @@ function section(p: SectionParts): HTMLElement {
     el("p", { class: "story-label" }, el("span", { class: "story-n" }, p.n), p.question),
     el(
       "div",
-      { class: "story-head" },
+      { class: `story-head${p.number ? "" : " story-head-solo"}` },
       el("h2", { id: `${p.id}-title` }, p.finding),
-      el("div", { class: "story-number" }, el("span", { class: "story-number-value" }, p.number), el("span", { class: "story-number-label" }, p.numberLabel)),
+      ...(p.number ? [el("div", { class: "story-number" }, el("span", { class: "story-number-value" }, p.number), el("span", { class: "story-number-label" }, p.numberLabel ?? ""))] : []),
     ),
     p.chart,
     el("p", { class: "how-to-read" }, el("strong", {}, "How to read this: "), p.howToRead),
@@ -302,8 +303,6 @@ function costSection(data: Data): HTMLElement {
 
 // --- 02: the gap split into two parts; the targeting part is the one accent ---
 function whySection(data: Data): HTMLElement {
-  const f = one(data, "decomposition_facts");
-  const share = Math.round(num(f, "targeting_share") * 100);
   const split = splitBar(data);
   const fold = el("div", {}, decompositionTable(data), bridgeTable(data));
   return section({
@@ -311,8 +310,6 @@ function whySection(data: Data): HTMLElement {
     id: "why",
     question: "Why does it cost so much?",
     finding: "The videos are fine; showing them to the wrong people is what costs",
-    number: `${share}%`,
-    numberLabel: "of the lost good views come from targeting, not from the videos",
     chart: el("div", { class: "story-chart" }, split),
     howToRead:
       "For the same user on the same day, the loss is split in two: how much worse the random pool's videos are when the app recommends them (the videos), and how much is lost by showing them to a random viewer (targeting). Measured on a matched sample, so the total differs a little from section 01.",
@@ -503,7 +500,7 @@ function nextSection(data: Data): HTMLElement {
     n: "05",
     id: "next",
     question: "What should we do next?",
-    finding: "Keep today's exploration, drop dance, and test targeted exploration next",
+    finding: "Keep current exploration, drop dance, and test targeted exploration next",
     number: range,
     numberLabel: `targeted exploration to test next, in a ${arms.length}-arm test randomized by user for about ${num(nf, "weeks")} weeks`,
     chart: el(
