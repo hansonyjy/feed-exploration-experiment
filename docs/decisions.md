@@ -2,6 +2,17 @@
 
 Each entry: date, decision, alternatives considered, reason. Newest first.
 
+## 2026-11-28 · D63 · Dashboard theme: editorial look, Archivo and one blue accent
+- Decided 2026-11-28 by the owner after all results were seen. Presentation only: no estimate, metric,
+  sample or test changes; D62's structure, section pattern and one-accent rule stay.
+- Replaces D62's palette and display font. The owner asked for a more modern look modeled on a portfolio
+  case study they admired; the visual language is recreated with this project's own code and copy.
+- Type: Archivo (bold, tight headlines and body) and IBM Plex Mono (uppercase labels, eyebrows, section
+  numbers). Fraunces and IBM Plex Sans are removed.
+- Palette: warm paper background, deep indigo ink, one blue accent for the finding, red for harm only.
+  Blue and red stay distinct under protan, deutan and tritan simulation. Lost amounts are drawn as
+  hatched grey. Navigation and links become outlined pills.
+
 ## 2026-11-24 · D62 · Dashboard: one scrolling page with numbered sections, one accent per chart
 - Decided 2026-11-24 by the owner after all results were seen. Presentation only: no estimate, metric,
   sample or test changes, and every number still comes from the dashboard JSON with --check coverage.
