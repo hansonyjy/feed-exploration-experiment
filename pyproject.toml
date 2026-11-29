@@ -19,6 +19,8 @@ dependencies = [
     "pyfixest==0.70.0",
     # Phase 2 (Comparison B user-clustered bootstrap): sparse matrices; already locked via pyfixest
     "scipy==1.18.1",
+    # Tableau wireframes (scripts/tableau_wireframes.py); already locked via pyfixest
+    "matplotlib==3.11.2",
 ]
 
 [tool.uv]

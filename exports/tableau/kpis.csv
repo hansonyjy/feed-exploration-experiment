@@ -1,0 +1,7 @@
+kpi_key,kpi_order,value,display,label
+per_slot_effective_view,1,-0.34624536836541453,−34.6 pp,good views per random slot vs recommended (−63%)
+feed_effective_view_pp,2,-0.004805885712911954,−0.48 pp,the feed's good-view rate at a 1.388% exploration share
+feed_effective_view_relative,3,-0.008765816816953488,−0.88%,of the feed's current good-view rate
+targeting_share,4,0.9416392827670377,94%,"of the per-slot gap is targeting, not content (same-day sample)"
+feed_hate_at_top_share,5,0.01597042798908696,+1.60%,dislikes in the whole feed at 1.388% (limit +2%)
+feed_fast_skip_at_top_share,6,0.013175426997999807,+1.32%,fast skips in the whole feed at 1.388% (limit +2%)

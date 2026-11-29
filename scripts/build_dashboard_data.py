@@ -8,8 +8,11 @@ browser only formats numbers and never computes them. Each table is stored as co
 line.
 
 Usage:
-  python scripts/build_dashboard_data.py          # write exports/dashboard/*.json
-  python scripts/build_dashboard_data.py --check  # fail if the committed JSON is stale or a check fails
+  python scripts/build_dashboard_data.py          # write exports/dashboard/*.json and exports/tableau/*.csv
+  python scripts/build_dashboard_data.py --check  # fail if a committed file is stale or a check fails
+
+The Tableau CSVs (docs/tableau_data_dictionary.md) are tidy views of the same JSON tables, joined on
+segment_key ("dimension/segment") and metric_key, with display strings formatted as on the site.
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = REPO_ROOT / "exports" / "dashboard"
+TABLEAU_DIR = REPO_ROOT / "exports" / "tableau"
 
 
 def keep_all(row: dict) -> bool:
@@ -656,6 +660,242 @@ def content_checks(texts: dict[str, str]) -> list[str]:
     return errors
 
 
+# --- Tableau Public extracts (D65): tidy CSVs from the page JSON, so both share every number ---
+SHARE_MIN, SHARE_MAX = 0.00658, 0.01388  # observed range of exploration shares (D48), as in simulate.ts
+MINUS = "−"
+
+TB_METRICS = [  # metric_key, label, group, guardrail
+    ("effective_view", "Good views", "Engagement", False),
+    ("naive_completion", "Watched to the end", "Engagement", False),
+    ("watch_time_ms", "Watch time", "Engagement", False),
+    ("like_", "Likes", "Engagement", False),
+    ("comment_", "Comments", "Engagement", False),
+    ("forward_", "Shares", "Engagement", False),
+    ("profile_enter", "Profile visits", "Engagement", False),
+    ("new_author_follow", "Follows of a new creator", "Discovery", False),
+    ("new_category_effective_view", "Good views in a new category", "Discovery", False),
+    ("hate", "Dislikes", "Guardrails", True),
+    ("fast_skip", "Fast skips (under 3 s)", "Guardrails", True),
+]
+HEAT_METRICS = ["effective_view", "new_category_effective_view", "hate", "fast_skip"]
+# Which direction is harm for each heatmap metric: fewer good views, more dislikes and fast skips.
+HARM = {"effective_view": "lower", "new_category_effective_view": "lower", "hate": "higher", "fast_skip": "higher"}
+TB_DIMENSIONS = [  # dimension, label, group
+    ("overall", "Whole feed", "Whole feed"),
+    ("category_segment", "Video category", "Content"),
+    ("duration_bucket", "Video length", "Content"),
+    ("activity_tercile", "User activity before the test", "Users"),
+    ("active_group", "App's activity group", "Users"),
+    ("tenure_band", "Account age", "Users"),
+    ("follow_band", "Accounts followed", "Users"),
+]
+
+
+def sign(v: float) -> str:
+    return MINUS if v < 0 else "+" if v > 0 else ""
+
+
+def fmt_pp(x: float, d: int | None = None) -> str:
+    """Percentage points with the site's digits (format.ts sig: 34.6, 1.94, 0.058) unless d is given."""
+    v = x * 100
+    a = abs(v)
+    d = d if d is not None else 1 if a >= 10 else 2 if a >= 1 else 3
+    return f"{sign(v)}{a:.{d}f} pp"
+
+
+def fmt_pct(x: float, digits: int = 0) -> str:
+    v = x * 100
+    if round(abs(v), digits) == 0:
+        return f"{0:.{digits}f}%"  # no sign on a value that rounds to zero
+    return f"{sign(v)}{abs(v):.{digits}f}%"
+
+
+def fmt_rate(x: float, metric: str) -> str:
+    return f"{x / 1000:.1f} s" if metric == "watch_time_ms" else f"{x * 100:.{1 if x >= 0.01 else 3}f}%"
+
+
+def csv_text(columns: list[str], rows: list[list]) -> str:
+    import io
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(columns)
+    for r in rows:
+        w.writerow(["" if v is None else repr(v) if isinstance(v, float) else str(v).lower() if isinstance(v, bool) else v for v in r])
+    return buf.getvalue()
+
+
+def tb_status(r: dict, limit: float) -> tuple[str, str | None, float | None]:
+    """Same rules as dashboard/src/simulate.ts: binding share = limit / relative effect (first guardrail
+    to reach it); actionable if even the interval's low end reaches the limit at 1.388%; watch if only the
+    point estimate does; none otherwise."""
+    best = None
+    for g in ("hate", "fast_skip"):
+        rel = r[f"{g}_rel_effect"]
+        if rel > 0 and (best is None or limit / rel < best[1]):
+            best = (g, limit / rel)
+    if best is None or best[1] > SHARE_MAX:
+        return "clear", best[0] if best else None, best[1] if best else None
+    g, s = best
+    return ("actionable" if SHARE_MAX * r[f"{g}_rel_low"] >= limit else "watch"), g, s
+
+
+def tableau_files(texts: dict[str, str]) -> dict[str, str]:
+    sc = {r["metric"]: r for r in records(texts["headline"], "scorecard")}
+    (hf,) = records(texts["headline"], "headline_facts")
+    (wf,) = records(texts["headline"], "waterfall")
+    labels = {f"{r['dimension']}/{r['segment']}": r for r in records(texts["budget"], "segment_labels")}
+    points = records(texts["segments"], "segment_points")
+    ref = {r["metric"]: r for r in records(texts["segments"], "segment_reference")}
+    raw = {(r["dimension"], r["segment"], r["metric"]): r for r in records(texts["segments"], "segments")}
+    budget = records(texts["budget"], "budget")
+    est = {f"{r['dimension']}/{r['segment']}": r for r in records(texts["budget"], "budget_estimates")}
+    dim = {d: (i, lab, grp) for i, (d, lab, grp) in enumerate(TB_DIMENSIONS)}
+    out = {}
+
+    feed = {r["dimension"]: r for r in budget if r["dimension"] == "overall"}["overall"]
+    share = hf["top_share"]
+    h, f = share * feed["hate_rel_effect"], share * feed["fast_skip_rel_effect"]
+    out["kpis"] = csv_text(["kpi_key", "kpi_order", "value", "display", "label"], [
+        ["per_slot_effective_view", 1, sc["effective_view"]["estimate"], fmt_pp(sc["effective_view"]["estimate"]),
+         f"good views per random slot vs recommended ({fmt_pct(sc['effective_view']['relative'])})"],
+        ["feed_effective_view_pp", 2, hf["feed_effective_view_change"], fmt_pp(hf["feed_effective_view_change"], 2),
+         f"the feed's good-view rate at a {share * 100:.3f}% exploration share"],
+        ["feed_effective_view_relative", 3, hf["feed_effective_view_relative"], fmt_pct(hf["feed_effective_view_relative"], 2),
+         "of the feed's current good-view rate"],
+        ["targeting_share", 4, wf["targeting_share"], fmt_pct(wf["targeting_share"]).lstrip("+"),
+         "of the per-slot gap is targeting, not content (same-day sample)"],
+        ["feed_hate_at_top_share", 5, h, fmt_pct(h, 2), f"dislikes in the whole feed at {share * 100:.3f}% (limit +2%)"],
+        ["feed_fast_skip_at_top_share", 6, f, fmt_pct(f, 2), f"fast skips in the whole feed at {share * 100:.3f}% (limit +2%)"],
+    ])
+
+    rows = []
+    for i, (m, lab, grp, guard) in enumerate(TB_METRICS, 1):
+        r = sc[m]
+        worse = guard and r["estimate"] > 0
+        d = (lambda x: f"{sign(x)}{abs(x) / 1000:.1f} s") if m == "watch_time_ms" else fmt_pp
+        rows.append([m, lab, grp, i, guard, m == "effective_view", r["recommended_rate"], r["random_rate"],
+                     r["estimate"], r["ci_low"], r["ci_high"], r["relative"], r["relative_ci_low"], r["relative_ci_high"],
+                     r["methods_agree"], worse, fmt_rate(r["recommended_rate"], m), fmt_rate(r["random_rate"], m),
+                     d(r["estimate"]), fmt_pct(r["relative"])])
+    out["scorecard"] = csv_text(["metric_key", "metric_label", "metric_group", "metric_order", "is_guardrail", "is_primary",
+                                 "recommended_rate", "random_rate", "delta", "delta_ci_low", "delta_ci_high", "delta_rel",
+                                 "delta_rel_ci_low", "delta_rel_ci_high", "methods_agree", "guardrail_worse",
+                                 "recommended_display", "random_display", "delta_display", "delta_rel_display"], rows)
+
+    rec, content, targ, rnd = wf["recommended_rate"], wf["content_gap"], wf["targeting_gap"], wf["random_rate"]
+    n = wf["n_users"]  # the same-day sample (Comparison C): user-days with random and recommended pool videos
+    out["waterfall"] = csv_text(["step_order", "step_key", "step_label", "kind", "bar_start", "bar_end", "value", "display",
+                                 "sample_users"], [
+        [1, "recommended", "Recommended videos", "level", 0.0, rec, rec, f"{rec * 100:.1f}%", n],
+        [2, "content", "Content gap: the random pool's videos", "content", rec - content, rec, -content, fmt_pp(-content, 1), n],
+        [3, "targeting", "Targeting gap: who they were shown to", "targeting", rnd, rec - content, -targ, fmt_pp(-targ, 1), n],
+        [4, "random", "Random videos", "level", 0.0, rnd, rnd, f"{rnd * 100:.1f}%", n],
+    ])
+
+    seg_rows = []
+    users = {f"{r['dimension']}/{r['segment']}": r["n_users"] for r in points if r["metric"] == "effective_view"}
+    for k, l in sorted(labels.items(), key=lambda kv: (dim[kv[1]["dimension"]][0], kv[1]["order"])):
+        di, dlab, grp = dim[l["dimension"]]
+        seg_rows.append([k, l["dimension"], dlab, di, grp, l["segment"], l["label"], l["order"], l["mixed"],
+                         l["members"], users.get(k)])
+    out["segments"] = csv_text(["segment_key", "dimension", "dimension_label", "dimension_order", "segment_group", "segment",
+                                "segment_label", "segment_order", "mixed", "mixed_members", "n_users"], seg_rows)
+
+    heat, detail = [], []
+    marker_label = {"strong": "BH and BY", "bh": "BH only"}
+    mlabel = dict((m, l) for m, l, _, _ in TB_METRICS)
+    # Most harmful interpretable segment per dimension and metric: the one accent in the detail chart.
+    harm_sign = {m: (-1 if d == "lower" else 1) for m, d in HARM.items()}
+    worst = {}
+    for r in points:
+        k = f"{r['dimension']}/{r['segment']}"
+        if r["metric"] in HEAT_METRICS and not labels[k]["mixed"]:
+            key = (r["dimension"], r["metric"])
+            if key not in worst or harm_sign[r["metric"]] * r["estimate"] > harm_sign[r["metric"]] * worst[key][1]:
+                worst[key] = (k, r["estimate"])
+    for r in points:
+        if r["metric"] not in HEAT_METRICS:
+            continue
+        k = f"{r['dimension']}/{r['segment']}"
+        m = r["metric"]
+        mo = HEAT_METRICS.index(m) + 1
+        mixed = labels[k]["mixed"]
+        fr = ref[m]["relative"]
+        lo, hi = r["relative_ci_low"], r["relative_ci_high"]
+        # Heatmap flag: the segment's own relative change vs the whole feed's, in the metric's harm
+        # direction; "overlap" when the segment's 95% interval contains the whole feed's value.
+        if mixed:
+            flag = "not interpreted"
+        elif lo <= fr <= hi:
+            flag = "overlap"
+        elif (hi < fr) == (HARM[m] == "lower"):
+            flag = "worse"
+        else:
+            flag = "better"
+        rel_iv = f"{fmt_pct(lo)} to {fmt_pct(hi)}"
+        heat.append([k, m, mlabel[m], mo, HARM[m], r["relative"], lo, hi, fr, flag, mixed,
+                     fmt_pct(r["relative"]), rel_iv, fmt_pct(fr)])
+        q = raw[(r["dimension"], r["segment"], m)]
+        detail.append([k, m, mo, r["estimate"], r["ci_low"], r["ci_high"], r["relative"], lo, hi, r["baseline_rec"],
+                       ref[m]["estimate"], fr, r["marker"], marker_label.get(r["marker"], ""), r["effect_agree"],
+                       q["bh_q_reg"], q["by_q_reg"], mixed, worst.get((r["dimension"], m), (None,))[0] == k,
+                       fmt_pp(r["estimate"]), f"{fmt_pp(r['ci_low'])} to {fmt_pp(r['ci_high'])}", fmt_pp(ref[m]["estimate"])])
+    out["segment_metric"] = csv_text(["segment_key", "metric_key", "metric_label", "metric_order", "harm_direction",
+                                      "relative", "relative_ci_low", "relative_ci_high", "feed_relative", "vs_feed_flag",
+                                      "mixed", "relative_display", "relative_interval_display", "feed_relative_display"], heat)
+    out["segment_detail"] = csv_text(["segment_key", "metric_key", "metric_order", "estimate", "ci_low", "ci_high", "relative",
+                                      "relative_ci_low", "relative_ci_high", "baseline_rec", "feed_estimate", "feed_relative",
+                                      "marker", "marker_label", "methods_agree", "bh_q", "by_q", "mixed", "most_harmful",
+                                      "estimate_display", "interval_display", "feed_estimate_display"], detail)
+
+    brows = []
+    for r in budget:
+        k = f"{r['dimension']}/{r['segment']}"
+        st, g, s = tb_status(r, 0.02)
+        e = est[k]
+        brows.append([k, r["hate_baseline"], r["hate_rel_effect"], r["hate_rel_low"], r["hate_rel_high"],
+                      r["fast_skip_baseline"], r["fast_skip_rel_effect"], r["fast_skip_rel_low"], r["fast_skip_rel_high"],
+                      e["effective_view_estimate"], e["new_author_follow_estimate"], e["new_category_effective_view_estimate"],
+                      "segment" if dim[r["dimension"]][2] in ("Users",) else "whole feed",
+                      st, g or "", s, st != "clear" or r["dimension"] == "overall"])
+    out["budget_inputs"] = csv_text(["segment_key", "hate_baseline", "hate_rel_effect", "hate_rel_low", "hate_rel_high",
+                                     "fast_skip_baseline", "fast_skip_rel_effect", "fast_skip_rel_low", "fast_skip_rel_high",
+                                     "effective_view_per_impression", "new_author_follow_per_impression",
+                                     "new_category_effective_view_per_impression", "baseline_from", "status_at_2pct",
+                                     "binding_guardrail_at_2pct", "binding_share_at_2pct", "default_view"], brows)
+    return out
+
+
+def tableau_checks(files: dict[str, str]) -> list[str]:
+    """Anchors the Tableau QA checklist (docs/tableau_qa.md) relies on."""
+    errors = []
+    rd = lambda name: list(csv.DictReader(files[name].splitlines()))
+    b = {r["segment_key"]: r for r in rd("budget_inputs")}
+    st = [r["status_at_2pct"] for r in b.values()]
+    if st.count("actionable") != 1 or b["category_segment/1"]["status_at_2pct"] != "actionable":
+        errors.append("tableau: dance must be the only actionable segment at the 2% limit")
+    if st.count("watch") != 6:
+        errors.append(f"tableau: expected 6 watch-list segments at 2%, found {st.count('watch')}")
+    if sum(r["default_view"] == "true" for r in b.values()) != 8:
+        errors.append("tableau: default view must hold dance, six watch-list segments and the whole feed")
+    heat = rd("segment_metric")
+    flags = {r["vs_feed_flag"] for r in heat}
+    if not flags <= {"worse", "better", "overlap", "not interpreted"}:
+        errors.append(f"tableau: unexpected heatmap flags {flags}")
+    if any((r["mixed"] == "true") != (r["vs_feed_flag"] == "not interpreted") for r in heat):
+        errors.append("tableau: mixed groups must be the only 'not interpreted' heatmap cells")
+    det = rd("segment_detail")
+    groups = {(r["segment_key"].split("/")[0], r["metric_key"]) for r in det if r["segment_key"] != "overall/all"}
+    if sum(r["most_harmful"] == "true" for r in det) != len(groups):
+        errors.append("tableau: expected one most-harmful segment per dimension and metric")
+    keys = {r["segment_key"] for r in rd("segments")}
+    for name in ("segment_metric", "segment_detail", "budget_inputs"):
+        missing = {r["segment_key"] for r in rd(name)} - keys
+        if missing:
+            errors.append(f"tableau: {name} has keys missing from segments.csv: {sorted(missing)[:3]}")
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="compare with the committed files; write nothing")
@@ -672,10 +912,21 @@ def main() -> int:
             OUT_DIR.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
             print(f"wrote {path.relative_to(REPO_ROOT)} ({len(text.encode()) / 1024:.0f} KB)")
+    tb = tableau_files(texts)
+    errors += tableau_checks(tb)
+    for name, text in tb.items():
+        path = TABLEAU_DIR / f"{name}.csv"
+        if args.check:
+            if not path.exists() or path.read_text(encoding="utf-8") != text:
+                errors.append(f"{path.relative_to(REPO_ROOT)} is stale; rerun scripts/build_dashboard_data.py")
+        else:
+            TABLEAU_DIR.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+            print(f"wrote {path.relative_to(REPO_ROOT)} ({text.count(chr(10)) - 1} rows)")
     for e in errors:
         print(f"FAIL {e}", file=sys.stderr)
     if not errors and args.check:
-        print(f"ok: {len(texts)} files current, all content checks pass")
+        print(f"ok: {len(texts)} JSON and {len(tb)} Tableau files current, all content checks pass")
     return 1 if errors else 0
 
 

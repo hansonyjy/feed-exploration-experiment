@@ -9,6 +9,7 @@ raw/
 !exports/diagnostics/*.csv
 !exports/build/*.csv
 !exports/memo/*.csv
+!exports/tableau/*.csv
 
 # Credentials and local config
 .env

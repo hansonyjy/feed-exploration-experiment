@@ -1,0 +1,46 @@
+segment_key,dimension,dimension_label,dimension_order,segment_group,segment,segment_label,segment_order,mixed,mixed_members,n_users
+overall/all,overall,Whole feed,0,Whole feed,all,Whole feed,0,false,,
+category_segment/1,category_segment,Video category,1,Content,1,Dance,0,false,,15293
+category_segment/10+21+27,category_segment,Video category,1,Content,10+21+27,Mixed category group 1 (not interpreted),0,true,"Travel, Humanities, Tech and gadgets",14484
+category_segment/11+22+23+other+34+29,category_segment,Video category,1,Content,11+22+23+other+34+29,Mixed category group 2 (not interpreted),0,true,"Lifestyle, Finance, Current affairs, Other (no category, or under 1,000 random exposures), Miscellaneous, Science and law",17539
+category_segment/12,category_segment,Video category,1,Content,12,Food,0,false,,20559
+category_segment/13+33+14+35+6,category_segment,Video category,1,Content,13+33+14+35+6,Mixed category group 3 (not interpreted),0,true,"Rural life, Selfies, Education, Military, Celebrities and entertainment",19257
+category_segment/15,category_segment,Video category,1,Content,15,Art,0,false,,14374
+category_segment/16+31+26+18,category_segment,Video category,1,Content,16+31+26+18,Mixed category group 4 (not interpreted),0,true,"Health, Fitness, Photography, Cars",14984
+category_segment/17+4,category_segment,Video category,1,Content,17+4,Mixed category group 5 (not interpreted),0,true,"Pets, Beauty and makeup",17994
+category_segment/19+8,category_segment,Video category,1,Content,19+8,Mixed category group 6 (not interpreted),0,true,"Relationships, Good looks",14684
+category_segment/2,category_segment,Video category,1,Content,2,Music,0,false,,16877
+category_segment/20,category_segment,Video category,1,Content,20,Anime,0,false,,22437
+category_segment/24+37+25+5,category_segment,Video category,1,Content,24+37+25+5,Mixed category group 7 (not interpreted),0,true,"Astrology, Oddities, Parenting, Fashion",15963
+category_segment/28+36+38,category_segment,Video category,1,Content,28+36+38,Mixed category group 8 (not interpreted),0,true,"Local news, Home and real estate, Books",16478
+category_segment/3,category_segment,Video category,1,Content,3,Gaming,0,false,,23163
+category_segment/32,category_segment,Video category,1,Content,32,Short drama,0,false,,16703
+category_segment/39,category_segment,Video category,1,Content,39,"Film, TV and variety",0,false,,25034
+category_segment/7,category_segment,Video category,1,Content,7,Sports,0,false,,17916
+category_segment/9,category_segment,Video category,1,Content,9,Comedy,0,false,,17804
+duration_bucket/1+2,duration_bucket,Video length,2,Content,1+2,Videos under 10 s,1,false,,16233
+duration_bucket/3,duration_bucket,Video length,2,Content,3,Videos 10 to 13 s,3,false,,17566
+duration_bucket/4,duration_bucket,Video length,2,Content,4,Videos 13 to 20 s,4,false,,20894
+duration_bucket/5,duration_bucket,Video length,2,Content,5,Videos 20 to 33 s,5,false,,22666
+duration_bucket/6,duration_bucket,Video length,2,Content,6,Videos 33 to 58 s,6,false,,23759
+duration_bucket/7,duration_bucket,Video length,2,Content,7,Videos 58 to 87 s,7,false,,25234
+duration_bucket/8,duration_bucket,Video length,2,Content,8,Videos 87 s to 2.2 min,8,false,,25427
+duration_bucket/9,duration_bucket,Video length,2,Content,9,Videos 2.2 to 3.5 min,9,false,,25187
+duration_bucket/10,duration_bucket,Video length,2,Content,10,Videos over 3.5 min,10,false,,24237
+activity_tercile/no_pre_period+1,activity_tercile,User activity before the test,3,Users,no_pre_period+1,Low-activity or new users,1,false,,9191
+activity_tercile/2,activity_tercile,User activity before the test,3,Users,2,Mid-activity users,2,false,,8869
+activity_tercile/3,activity_tercile,User activity before the test,3,Users,3,Most active users,3,false,,8895
+active_group/new_or_low+middle_active,active_group,App's activity group,4,Users,new_or_low+middle_active,"New, low or mid-active users (app's label)",1,false,,3109
+active_group/full_active,active_group,App's activity group,4,Users,full_active,Full-active users (app's label),2,false,,17755
+active_group/high_active,active_group,App's activity group,4,Users,high_active,High-active users (app's label),3,false,,6085
+tenure_band/8-14 to 91-180,tenure_band,Account age,5,Users,8-14 to 91-180,Account age 8 to 180 days,1,false,,1930
+tenure_band/181-365,tenure_band,Account age,5,Users,181-365,Account age 181 to 365 days,6,false,,1743
+tenure_band/366-730,tenure_band,Account age,5,Users,366-730,Account age 366 to 730 days,7,false,,3421
+tenure_band/730+,tenure_band,Account age,5,Users,730+,Account age 730 days or more,8,false,,19861
+"follow_band/0 to (0,10]",follow_band,Accounts followed,6,Users,"0 to (0,10]",Follows 0 to 10 accounts,1,false,,1906
+"follow_band/(10,50]",follow_band,Accounts followed,6,Users,"(10,50]",Follows 11 to 50 accounts,3,false,,4842
+"follow_band/(50,100]",follow_band,Accounts followed,6,Users,"(50,100]",Follows 51 to 100 accounts,4,false,,3957
+"follow_band/(100,150]",follow_band,Accounts followed,6,Users,"(100,150]",Follows 101 to 150 accounts,5,false,,2607
+"follow_band/(150,250]",follow_band,Accounts followed,6,Users,"(150,250]",Follows 151 to 250 accounts,6,false,,3450
+"follow_band/(250,500]",follow_band,Accounts followed,6,Users,"(250,500]",Follows 251 to 500 accounts,7,false,,4325
+follow_band/500+,follow_band,Accounts followed,6,Users,500+,Follows 500 or more accounts,8,false,,5868

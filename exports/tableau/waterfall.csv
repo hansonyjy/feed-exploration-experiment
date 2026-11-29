@@ -1,0 +1,5 @@
+step_order,step_key,step_label,kind,bar_start,bar_end,value,display,sample_users
+1,recommended,Recommended videos,level,0.0,0.5490179699697239,0.5490179699697239,54.9%,22335
+2,content,Content gap: the random pool's videos,content,0.5281972423215563,0.5490179699697239,-0.02082072764816754,−2.1 pp,22335
+3,targeting,Targeting gap: who they were shown to,targeting,0.19225868675091018,0.5281972423215563,-0.3359385555706461,−33.6 pp,22335
+4,random,Random videos,level,0.0,0.19225868675091018,0.19225868675091018,19.2%,22335
