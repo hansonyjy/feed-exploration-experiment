@@ -10,12 +10,18 @@ Each entry: date, decision, alternatives considered, reason. Newest first.
   Story), every title a finding, plus an About overlay shown with dynamic zone visibility.
   1. Decision: answer-first title, KPI strip, the effective-view waterfall labelled as the same-day
      sample, the scorecard on a shared relative axis, the three recommendations.
-  2. Where it hurts: a segment by metric heatmap colored by each effect relative to the whole feed's
-     (diverging, colorblind-safe, mixed groups grey and not interpreted); a click drives a detail dot plot
-     with intervals, the whole-feed line and BH/BY markers.
+  2. Where it hurts: a segment by metric heatmap. Each cell shows the segment's own change (random vs
+     recommended, Δ %), colored warm when it is worse than the whole feed in that metric's harm direction,
+     cool grey when better, and not at all when its interval overlaps the feed's value; mixed groups are
+     grey rows, not interpreted. No violet in the heatmap. A click drives a detail dot plot with
+     intervals, the whole-feed line, BH/BY markers, and violet only on the most harmful segment.
   3. Budget workbench: share and limit parameters; guardrails scale linearly with the share as in
      simulate.ts; status uses the site's rules; shares above 1.388% are shown as untested, never
      extrapolated; cost KPIs per 1,000 impressions for the selected segment.
+- After review of the first wireframes (owner, 2026-11-29): the site's terms (good views, dislikes);
+  the heatmap encoding above replaces a ratio to the whole feed, which exploded or flipped sign when the
+  feed's effect was small; fixed 1280 x 800 canvas so it fits laptop screens; Arial only, which renders
+  for every Tableau Public viewer; build notes live in the spec, not on the dashboards.
 - Data: scripts/build_dashboard_data.py writes tidy CSVs to exports/tableau/ from the same JSON tables,
   joined on segment_key and metric_key, covered by --check. scripts/tableau_wireframes.py draws the build
   targets from those CSVs. The owner builds and publishes the workbook; no code builds it.
