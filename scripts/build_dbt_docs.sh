@@ -20,24 +20,7 @@ from \`region-us\`.INFORMATION_SCHEMA.JOBS_BY_PROJECT
 where creation_time >= timestamp('${start}') and job_type = 'QUERY'" 2>/dev/null | tail -1 \
   | awk -F, '{printf "docs generate: %s query jobs, %.3f GB billed\n", $1, $2 / 1e9}'
 
-python3 - "${html}" "${repo_root}" <<'PY'
-import re, sys
-path, root = sys.argv[1], sys.argv[2]
-text = open(path, encoding="utf-8").read()
-text = text.replace(root + "/", "").replace(root, ".")
-home = re.escape(str(__import__("pathlib").Path.home()))
-patterns = {
-    "local path": rf"{home}|/Users/[A-Za-z0-9._-]+|[A-Z]:\\\\Users",
-    "email": r"[A-Za-z0-9._%+-]+@(?!example\.com)[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
-    "credential": r"private_key|BEGIN [A-Z ]*PRIVATE KEY|client_secret|refresh_token|access_token|password\"\s*:",
-}
-found = {k: sorted(set(re.findall(p, text)))[:5] for k, p in patterns.items()}
-found = {k: v for k, v in found.items() if v}
-if found:
-    sys.exit(f"refusing to publish: {found}")
-open(path, "w", encoding="utf-8").write(text)
-print("scan: no credentials, emails or local paths")
-PY
+python3 "${repo_root}/scripts/scan_dbt_docs.py" "${html}" --root "${repo_root}"
 mkdir -p "${repo_root}/exports/dbt"
 cp "${html}" "${repo_root}/exports/dbt/index.html"
 echo "wrote exports/dbt/index.html ($(du -h "${repo_root}/exports/dbt/index.html" | cut -f1)), generated ${start}"

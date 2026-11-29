@@ -1,0 +1,33 @@
+# Data and number checks on every pull request and every push to main, whatever files change.
+# Fast and standard-library Python only; the Dashboard workflow (pages.yml) builds and deploys the site.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Dashboard JSON and Tableau CSVs match the exports
+        run: python scripts/build_dashboard_data.py --check
+      - name: Memo and README numbers trace to findings or exports, and the PDF is current
+        run: |
+          python scripts/memo_facts.py --check
+          python scripts/check_memo.py
+      - name: dbt docs snapshot has no credentials, emails or local paths
+        run: python scripts/scan_dbt_docs.py exports/dbt/index.html
