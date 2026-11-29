@@ -665,19 +665,21 @@ SHARE_MIN, SHARE_MAX = 0.00658, 0.01388  # observed range of exploration shares 
 MINUS = "−"
 
 TB_METRICS = [  # metric_key, label, group, guardrail
-    ("effective_view", "Effective view", "Engagement", False),
+    ("effective_view", "Good views", "Engagement", False),
     ("naive_completion", "Watched to the end", "Engagement", False),
     ("watch_time_ms", "Watch time", "Engagement", False),
-    ("like_", "Like", "Engagement", False),
-    ("comment_", "Comment", "Engagement", False),
-    ("forward_", "Share", "Engagement", False),
-    ("profile_enter", "Profile visit", "Engagement", False),
-    ("new_author_follow", "Follow a new creator", "Discovery", False),
-    ("new_category_effective_view", "Effective view, new category", "Discovery", False),
-    ("hate", "Hate (dislike button)", "Guardrails", True),
-    ("fast_skip", "Fast skip (under 3 s)", "Guardrails", True),
+    ("like_", "Likes", "Engagement", False),
+    ("comment_", "Comments", "Engagement", False),
+    ("forward_", "Shares", "Engagement", False),
+    ("profile_enter", "Profile visits", "Engagement", False),
+    ("new_author_follow", "Follows of a new creator", "Discovery", False),
+    ("new_category_effective_view", "Good views in a new category", "Discovery", False),
+    ("hate", "Dislikes", "Guardrails", True),
+    ("fast_skip", "Fast skips (under 3 s)", "Guardrails", True),
 ]
 HEAT_METRICS = ["effective_view", "new_category_effective_view", "hate", "fast_skip"]
+# Which direction is harm for each heatmap metric: fewer good views, more dislikes and fast skips.
+HARM = {"effective_view": "lower", "new_category_effective_view": "lower", "hate": "higher", "fast_skip": "higher"}
 TB_DIMENSIONS = [  # dimension, label, group
     ("overall", "Whole feed", "Whole feed"),
     ("category_segment", "Video category", "Content"),
@@ -703,6 +705,8 @@ def fmt_pp(x: float, d: int | None = None) -> str:
 
 def fmt_pct(x: float, digits: int = 0) -> str:
     v = x * 100
+    if round(abs(v), digits) == 0:
+        return f"{0:.{digits}f}%"  # no sign on a value that rounds to zero
     return f"{sign(v)}{abs(v):.{digits}f}%"
 
 
@@ -753,15 +757,15 @@ def tableau_files(texts: dict[str, str]) -> dict[str, str]:
     h, f = share * feed["hate_rel_effect"], share * feed["fast_skip_rel_effect"]
     out["kpis"] = csv_text(["kpi_key", "kpi_order", "value", "display", "label"], [
         ["per_slot_effective_view", 1, sc["effective_view"]["estimate"], fmt_pp(sc["effective_view"]["estimate"]),
-         f"effective views per random slot vs recommended ({fmt_pct(sc['effective_view']['relative'])})"],
+         f"good views per random slot vs recommended ({fmt_pct(sc['effective_view']['relative'])})"],
         ["feed_effective_view_pp", 2, hf["feed_effective_view_change"], fmt_pp(hf["feed_effective_view_change"], 2),
-         f"feed effective-view rate at a {share * 100:.3f}% exploration share"],
+         f"the feed's good-view rate at a {share * 100:.3f}% exploration share"],
         ["feed_effective_view_relative", 3, hf["feed_effective_view_relative"], fmt_pct(hf["feed_effective_view_relative"], 2),
-         "of the feed's current effective-view rate"],
+         "of the feed's current good-view rate"],
         ["targeting_share", 4, wf["targeting_share"], fmt_pct(wf["targeting_share"]).lstrip("+"),
          "of the per-slot gap is targeting, not content (same-day sample)"],
-        ["feed_hate_at_top_share", 5, h, fmt_pct(h, 2), f"hate in the whole feed at {share * 100:.3f}% (limit +2%)"],
-        ["feed_fast_skip_at_top_share", 6, f, fmt_pct(f, 2), f"fast skip in the whole feed at {share * 100:.3f}% (limit +2%)"],
+        ["feed_hate_at_top_share", 5, h, fmt_pct(h, 2), f"dislikes in the whole feed at {share * 100:.3f}% (limit +2%)"],
+        ["feed_fast_skip_at_top_share", 6, f, fmt_pct(f, 2), f"fast skips in the whole feed at {share * 100:.3f}% (limit +2%)"],
     ])
 
     rows = []
@@ -799,28 +803,50 @@ def tableau_files(texts: dict[str, str]) -> dict[str, str]:
 
     heat, detail = [], []
     marker_label = {"strong": "BH and BY", "bh": "BH only"}
+    mlabel = dict((m, l) for m, l, _, _ in TB_METRICS)
+    # Most harmful interpretable segment per dimension and metric: the one accent in the detail chart.
+    harm_sign = {m: (-1 if d == "lower" else 1) for m, d in HARM.items()}
+    worst = {}
+    for r in points:
+        k = f"{r['dimension']}/{r['segment']}"
+        if r["metric"] in HEAT_METRICS and not labels[k]["mixed"]:
+            key = (r["dimension"], r["metric"])
+            if key not in worst or harm_sign[r["metric"]] * r["estimate"] > harm_sign[r["metric"]] * worst[key][1]:
+                worst[key] = (k, r["estimate"])
     for r in points:
         if r["metric"] not in HEAT_METRICS:
             continue
         k = f"{r['dimension']}/{r['segment']}"
-        fe = ref[r["metric"]]["estimate"]
-        vs = r["estimate"] / fe - 1
-        mo = HEAT_METRICS.index(r["metric"]) + 1
+        m = r["metric"]
+        mo = HEAT_METRICS.index(m) + 1
         mixed = labels[k]["mixed"]
-        heat.append([k, r["metric"], dict((m, l) for m, l, _, _ in TB_METRICS)[r["metric"]], mo, r["estimate"], r["relative"],
-                     fe, vs, mixed, fmt_pp(r["estimate"]), fmt_pct(r["relative"]), fmt_pct(vs)])
-        q = raw[(r["dimension"], r["segment"], r["metric"])]
-        detail.append([k, r["metric"], mo, r["estimate"], r["ci_low"], r["ci_high"], r["relative"], r["relative_ci_low"],
-                       r["relative_ci_high"], r["baseline_rec"], fe, ref[r["metric"]]["relative"], r["marker"],
-                       marker_label.get(r["marker"], ""), r["effect_agree"], q["bh_q_reg"], q["by_q_reg"], mixed,
-                       fmt_pp(r["estimate"]), f"{fmt_pp(r['ci_low'])} to {fmt_pp(r['ci_high'])}"])
-    out["segment_metric"] = csv_text(["segment_key", "metric_key", "metric_label", "metric_order", "estimate", "relative",
-                                      "feed_estimate", "vs_feed", "mixed", "estimate_display", "relative_display",
-                                      "vs_feed_display"], heat)
+        fr = ref[m]["relative"]
+        lo, hi = r["relative_ci_low"], r["relative_ci_high"]
+        # Heatmap flag: the segment's own relative change vs the whole feed's, in the metric's harm
+        # direction; "overlap" when the segment's 95% interval contains the whole feed's value.
+        if mixed:
+            flag = "not interpreted"
+        elif lo <= fr <= hi:
+            flag = "overlap"
+        elif (hi < fr) == (HARM[m] == "lower"):
+            flag = "worse"
+        else:
+            flag = "better"
+        rel_iv = f"{fmt_pct(lo)} to {fmt_pct(hi)}"
+        heat.append([k, m, mlabel[m], mo, HARM[m], r["relative"], lo, hi, fr, flag, mixed,
+                     fmt_pct(r["relative"]), rel_iv, fmt_pct(fr)])
+        q = raw[(r["dimension"], r["segment"], m)]
+        detail.append([k, m, mo, r["estimate"], r["ci_low"], r["ci_high"], r["relative"], lo, hi, r["baseline_rec"],
+                       ref[m]["estimate"], fr, r["marker"], marker_label.get(r["marker"], ""), r["effect_agree"],
+                       q["bh_q_reg"], q["by_q_reg"], mixed, worst.get((r["dimension"], m), (None,))[0] == k,
+                       fmt_pp(r["estimate"]), f"{fmt_pp(r['ci_low'])} to {fmt_pp(r['ci_high'])}", fmt_pp(ref[m]["estimate"])])
+    out["segment_metric"] = csv_text(["segment_key", "metric_key", "metric_label", "metric_order", "harm_direction",
+                                      "relative", "relative_ci_low", "relative_ci_high", "feed_relative", "vs_feed_flag",
+                                      "mixed", "relative_display", "relative_interval_display", "feed_relative_display"], heat)
     out["segment_detail"] = csv_text(["segment_key", "metric_key", "metric_order", "estimate", "ci_low", "ci_high", "relative",
                                       "relative_ci_low", "relative_ci_high", "baseline_rec", "feed_estimate", "feed_relative",
-                                      "marker", "marker_label", "methods_agree", "bh_q", "by_q", "mixed",
-                                      "estimate_display", "interval_display"], detail)
+                                      "marker", "marker_label", "methods_agree", "bh_q", "by_q", "mixed", "most_harmful",
+                                      "estimate_display", "interval_display", "feed_estimate_display"], detail)
 
     brows = []
     for r in budget:
@@ -852,6 +878,16 @@ def tableau_checks(files: dict[str, str]) -> list[str]:
         errors.append(f"tableau: expected 6 watch-list segments at 2%, found {st.count('watch')}")
     if sum(r["default_view"] == "true" for r in b.values()) != 8:
         errors.append("tableau: default view must hold dance, six watch-list segments and the whole feed")
+    heat = rd("segment_metric")
+    flags = {r["vs_feed_flag"] for r in heat}
+    if not flags <= {"worse", "better", "overlap", "not interpreted"}:
+        errors.append(f"tableau: unexpected heatmap flags {flags}")
+    if any((r["mixed"] == "true") != (r["vs_feed_flag"] == "not interpreted") for r in heat):
+        errors.append("tableau: mixed groups must be the only 'not interpreted' heatmap cells")
+    det = rd("segment_detail")
+    groups = {(r["segment_key"].split("/")[0], r["metric_key"]) for r in det if r["segment_key"] != "overall/all"}
+    if sum(r["most_harmful"] == "true" for r in det) != len(groups):
+        errors.append("tableau: expected one most-harmful segment per dimension and metric")
     keys = {r["segment_key"] for r in rd("segments")}
     for name in ("segment_metric", "segment_detail", "budget_inputs"):
         missing = {r["segment_key"] for r in rd(name)} - keys
