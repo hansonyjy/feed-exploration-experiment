@@ -149,7 +149,3 @@ The dbt docs site is a snapshot: `scripts/build_dbt_docs.sh` regenerates it from
 - **Derived data** in `exports/` is shared under CC BY-SA 4.0. Raw data is not stored in this repo.
 
 This project uses public data only.
-
----
-
-Built by [Hanson Yang](https://github.com/hansonyjy).
