@@ -1,5 +1,6 @@
 # Build the static dashboard from committed exports and publish it to GitHub Pages (D61).
 # Pull requests and branch pushes run the checks and the build; deploys run from main or by hand.
+# checks.yml runs the data and number checks on every pull request and push to main, with no path filter.
 name: Dashboard
 
 on:

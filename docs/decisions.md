@@ -2,6 +2,13 @@
 
 Each entry: date, decision, alternatives considered, reason. Newest first.
 
+## 2026-11-29 · D66 · Tableau budget workbench: the selected segment's line at the current share
+- Decided 2026-11-29 by the owner. Presentation only.
+- Status stays the policy class (it depends on the limit only: does a guardrail reach it anywhere in
+  the observed range?). The selected-segment panel adds one line for the chosen share, for example
+  "At 0.808%: past the limit, dislikes +2.02%", using the same linear rule (the share is at or above
+  the segment's binding share). docs/tableau_spec.md, the wireframe and docs/tableau_qa.md are updated.
+
 ## 2026-11-28 · D65 · Tableau Public: a three-dashboard decision story replaces the three views
 - Decided 2026-11-28 by the owner after all results were seen. Presentation only: no estimate, metric,
   sample or test changes. Same numbers as the memo and the site.
