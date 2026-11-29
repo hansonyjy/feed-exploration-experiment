@@ -2,6 +2,24 @@
 
 Each entry: date, decision, alternatives considered, reason. Newest first.
 
+## 2026-11-28 · D65 · Tableau Public: a three-dashboard decision story replaces the three views
+- Decided 2026-11-28 by the owner after all results were seen. Presentation only: no estimate, metric,
+  sample or test changes. Same numbers as the memo and the site.
+- Replaces D61's three Tableau views (forest plot, effective-view heatmap, hate vs limit). The workbook
+  must stand on its own for a product lead: three dashboards joined by navigation buttons (no Tableau
+  Story), every title a finding, plus an About overlay shown with dynamic zone visibility.
+  1. Decision: answer-first title, KPI strip, the effective-view waterfall labelled as the same-day
+     sample, the scorecard on a shared relative axis, the three recommendations.
+  2. Where it hurts: a segment by metric heatmap colored by each effect relative to the whole feed's
+     (diverging, colorblind-safe, mixed groups grey and not interpreted); a click drives a detail dot plot
+     with intervals, the whole-feed line and BH/BY markers.
+  3. Budget workbench: share and limit parameters; guardrails scale linearly with the share as in
+     simulate.ts; status uses the site's rules; shares above 1.388% are shown as untested, never
+     extrapolated; cost KPIs per 1,000 impressions for the selected segment.
+- Data: scripts/build_dashboard_data.py writes tidy CSVs to exports/tableau/ from the same JSON tables,
+  joined on segment_key and metric_key, covered by --check. scripts/tableau_wireframes.py draws the build
+  targets from those CSVs. The owner builds and publishes the workbook; no code builds it.
+
 ## 2026-11-28 · D64 · Dashboard: answer and recommendation first, section 05, violet accent
 - Decided 2026-11-28 by the owner after all results were seen. Presentation only: no estimate, metric,
   sample or test changes. Every number still comes from the dashboard JSON with --check coverage.
