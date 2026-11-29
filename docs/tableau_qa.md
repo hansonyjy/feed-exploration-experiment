@@ -47,7 +47,7 @@ Defaults (share 1.388%, limit 2%):
 - [ ] Dance: **+6.91%**, Actionable, a filled red dot. Binding share **0.402%**, labelled "below the data".
 - [ ] Watch rows (open red dots) with binding shares: tenure 181 to 365 **+3.47% / 0.801%**, Short drama **+2.55% / 1.088%**, Music **+2.48% / 1.118%**, Anime **+2.34% / 1.188%**, Art **+2.12% / 1.307%**, Mid-activity users **+2.04% / 1.359%**.
 - [ ] Whole feed: **+1.60%** (interval +1.22% to +1.99%), Clear, grey. On the binding-share panel it shows an arrow at 1.388% labelled "beyond 1.388%"; no dot is drawn past 1.388%.
-- [ ] Selected whole feed: "Clear", with "No guardrail reaches the 2% limit up to 1.388%, the highest share in the data."
+- [ ] Selected whole feed: "Clear", then **"At 1.388%: within the limit, dislikes +1.60%"** in ink, then "No guardrail reaches the 2% limit up to 1.388%, the highest share in the data."
 - [ ] Costs per 1,000 impressions: **−4.8** good views, **−0.023** follows of a new creator, **−0.077** good views in a new category.
 - [ ] The violet limit line is at +2%, and the limit tag reads "pre-registered".
 - [ ] The area above 1.388% is grey and labelled "Untested, needs a new test".
@@ -57,10 +57,17 @@ Move the share to **0.658%**:
 - [ ] Dance reads **+3.28%** (interval +2.32% to +4.29%), still Actionable.
 - [ ] Whole feed reads **+0.76%**. Costs: **−2.3** good views, **−0.011** follows, **−0.036** new-category good views.
 - [ ] Statuses don't change (they depend on the limit only); the "now" line moves to 0.658%.
+- [ ] Select Dance: the At share line reads **"At 0.658%: past the limit, dislikes +3.28%"** in red.
 
 Move the share to **1.000%**:
 
 - [ ] Whole feed **+1.15%**, Dance **+4.98%**, tenure 181 to 365 **+2.50%**.
+
+The At share line around a binding share (select Account age 181 to 365 days, limit 2%; it binds at 0.801%):
+
+- [ ] At **0.798%**: "At 0.798%: within the limit, dislikes +1.99%", in ink. Status still reads Watch.
+- [ ] At **0.808%**: "At 0.808%: past the limit, dislikes +2.02%", in red.
+- [ ] Select Mid-activity users at 1.388%: "At 1.388%: past the limit, dislikes +2.04%".
 
 Change the limit (share back at 1.388%):
 

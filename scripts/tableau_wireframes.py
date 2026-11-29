@@ -354,14 +354,20 @@ def budget() -> None:
     sel = b["overall/all"]
     c.text(ix, 426, "SELECTED: WHOLE FEED", 10, INK3, "bold")
     c.text(ix, 444, "Clear", 20, INK, "bold")
-    c.text(ix, 472, "No guardrail reaches the 2.0% limit", 10.5, INK2)
-    c.text(ix, 487, "up to 1.388%, the highest share in the data.", 10.5, INK2)
-    c.text(ix, 524, "COST PER 1,000 FEED IMPRESSIONS", 10, INK3, "bold")
+    # At share line: where the segment stands at the chosen share (same linear rule as the dots)
+    g = bind(sel)
+    now = share * fl(sel, f"{g[0]}_rel_effect")
+    past = share >= g[1]
+    c.text(ix, 472, f"At {share * 100:.3f}%: {'past' if past else 'within'} the limit,", 11, BAD if past else INK, "bold")
+    c.text(ix, 487, f"{'dislikes' if g[0] == 'hate' else 'fast skips'} {signed(now * 100, 2)}%", 11, BAD if past else INK, "bold")
+    c.text(ix, 506, "No guardrail reaches the 2.0% limit", 10, INK2)
+    c.text(ix, 520, "up to 1.388%, the highest share in the data.", 10, INK2)
+    c.text(ix, 548, "COST PER 1,000 FEED IMPRESSIONS", 10, INK3, "bold")
     for i, (key, lab) in enumerate([("effective_view_per_impression", "good views"), ("new_author_follow_per_impression", "follows of a new creator"),
                                     ("new_category_effective_view_per_impression", "good views in a new category")]):
         v = share * fl(sel, key) * 1000
-        c.text(ix, 544 + i * 54, signed(v, 1 if abs(v) >= 1 else 3), 22, INK, "bold")
-        c.text(ix, 572 + i * 54, lab, 10.5, INK2)
+        c.text(ix, 566 + i * 54, signed(v, 1 if abs(v) >= 1 else 3), 22, INK, "bold")
+        c.text(ix, 594 + i * 54, lab, 10.5, INK2)
 
     # Main panel: dislikes at the chosen share vs the limit
     mx, my = 288, 128

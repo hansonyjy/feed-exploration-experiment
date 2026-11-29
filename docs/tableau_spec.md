@@ -197,9 +197,20 @@ Status line              = IF [Status] = "Clear" THEN
                              [Binding guardrail] + " cross the " + STR([p.Limit]) + "% limit at a share of "
                              + STR(ROUND([Binding share] * 100, 3)) + "%, but the interval is too wide to be sure."
                            END
+
+Binding change now       = IF [Binding guardrail] = "Dislikes" THEN [Dislikes change] ELSE [Fast skips change] END
+Past limit now           = NOT ISNULL([Binding share]) AND [Share] >= [Binding share]
+                           // same linear rule: the first guardrail's change ([Share] x effect) reaches the limit
+At share line            = "At " + STR(ROUND([Share] * 100, 3)) + "%: "
+                           + IIF([Past limit now], "past the limit", "within the limit")
+                           + IIF(ISNULL([Binding guardrail]), "",
+                                 ", " + LOWER([Binding guardrail]) + " "
+                                 + IIF([Binding change now] >= 0, "+", "−")
+                                 + STR(ROUND(ABS([Binding change now]) * 100, 2)) + "%")
+At share color           = IIF([Past limit now], "Past", "Within")      // Past #d4382c, Within #262048
 ```
 
-Status depends on the limit only, not on the share, exactly as on the site: it asks whether a guardrail reaches the limit anywhere in the observed range. The share moves the dots, the costs and the "now" line.
+Status is the policy class. It depends on the limit only, not on the share, exactly as on the site: it asks whether a guardrail reaches the limit anywhere in the observed range (0.658% to 1.388%). The share moves the dots, the costs, the "now" line and the **At share line**, which says whether the segment is past the limit at the chosen share. The At share line uses the point estimate, so a Watch segment can read "within the limit" at a low share and "past the limit" at a higher one. `STR(ROUND(x, 2))` drops trailing zeros (2.0 shows as "2"); if you want "+2.00%", show [Binding change now] as a number with the format `+0.00%;−0.00%` instead of building the string.
 
 ### Heatmap and detail (segment_metric, segment_detail)
 
@@ -302,7 +313,7 @@ Title: **"Most segments can take 1.388% exploration; dance cannot"**. Subtitle: 
   - EXPLORATION SHARE, a large value (a one-mark sheet showing [Share]) and the p.Share slider, with end labels "0.658%" and "1.388%" and the line "Above 1.388% is untested."
   - GUARDRAIL LIMIT, the p.Limit type-in, and a tag sheet showing [Limit tag]: violet on #ece8fe when pre-registered, ink on #f1f0f3 for what-if. Below it: "Any other value is labelled what-if."
   - SEGMENTS, with two buttons: "Binding (8)" and "All (45)" (section 10).
-  - SELECTED: <segment_label>, then [Status] in 15pt Bold and [Status line] in 8.5pt. Filter: [Is selected segment].
+  - SELECTED: <segment_label>, then [Status] in 15pt Bold (the policy class at the limit), [At share line] in 9pt Bold colored by [At share color] (where the segment stands at the chosen share), and [Status line] in 8.5pt. Filter: [Is selected segment].
   - COST PER 1,000 FEED IMPRESSIONS, three tiles: [Cost good views], [Cost new-creator follows] and [Cost new-category views], captioned "good views", "follows of a new creator" and "good views in a new category". Filter: [Is selected segment].
 - **Dislikes dot plot** (segments + budget_inputs). Filter [Show row] = True.
   - Rows: segment_label, sorted by hate_rel_effect descending, so the order doesn't jump as the share moves.
